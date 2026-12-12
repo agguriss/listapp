@@ -20,6 +20,10 @@ const Color dangerBackground = Color(0xFFFBE8E8);
 
 const Size windowSize = Size(400, 750);
 
+const int previewItemCount = 5;
+
+const animationDuration = Duration(milliseconds: 220);
+
 bool get isDesktop =>
     !kIsWeb &&
     (defaultTargetPlatform == TargetPlatform.windows ||
@@ -132,7 +136,7 @@ class SmoothScrollPosition extends ScrollPositionWithSingleContext {
     unawaited(
       animateTo(
         destination,
-        duration: const Duration(milliseconds: 220),
+        duration: animationDuration,
         curve: Curves.easeOutCubic,
       ),
     );
@@ -183,6 +187,14 @@ class MyListApp extends StatelessWidget {
           error: danger,
         ),
 
+        appBarTheme: const AppBarTheme(
+          backgroundColor: background,
+          foregroundColor: ink,
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+        ),
+
         scrollbarTheme: ScrollbarThemeData(
           thumbColor: WidgetStateProperty.all(const Color(0xFFB9BEC7)),
           thickness: WidgetStateProperty.all(4.0),
@@ -204,6 +216,51 @@ class MyListApp extends StatelessWidget {
 }
 
 // ─────────────────────────────────────
+// SETTINGS PAGE
+// ─────────────────────────────────────
+
+class SettingsPage extends StatelessWidget {
+  const SettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: background,
+
+      appBar: AppBar(
+        title: const Text(
+          'Settings',
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w600,
+            letterSpacing: -0.5,
+          ),
+        ),
+
+        leading: IconButton(
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back_rounded),
+          onPressed: () {
+            Navigator.pop(context);
+          },
+        ),
+
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 20),
+            child: Divider(),
+          ),
+        ),
+      ),
+
+      // Empty for now.
+      body: const SizedBox.expand(),
+    );
+  }
+}
+
+// ─────────────────────────────────────
 // HOME PAGE
 // ─────────────────────────────────────
 
@@ -218,9 +275,6 @@ class _HomePageState extends State<HomePage> {
   final ScrollController _scrollController = isDesktop
       ? SmoothScrollController()
       : ScrollController();
-
-  // Shared interaction region for the selected card
-  // and the top delete button.
 
   final Object _selectionGroup = Object();
 
@@ -245,15 +299,17 @@ class _HomePageState extends State<HomePage> {
     return null;
   }
 
-  // SELECT OR DESELECT LIST
+  // SELECT LIST
 
   void selectList(MyList list) {
+    if (_selectedListId == list.id) return;
+
     setState(() {
-      _selectedListId = _selectedListId == list.id ? null : list.id;
+      _selectedListId = list.id;
     });
   }
 
-  // CLICK OUTSIDE TO UNFOCUS
+  // UNFOCUS LIST
 
   void clearSelection() {
     if (_selectedListId == null) return;
@@ -261,6 +317,16 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       _selectedListId = null;
     });
+  }
+
+  // OPEN SETTINGS PAGE
+
+  void openSettings() {
+    clearSelection();
+
+    Navigator.of(
+      context,
+    ).push(MaterialPageRoute<void>(builder: (context) => const SettingsPage()));
   }
 
   // CREATE NEW LIST
@@ -275,7 +341,7 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  // REUSABLE TEXT INPUT DIALOG
+  // TEXT INPUT DIALOG
 
   Future<String?> showInputDialog({
     required String title,
@@ -321,7 +387,6 @@ class _HomePageState extends State<HomePage> {
               onPressed: () {
                 Navigator.pop(dialogContext);
               },
-
               child: const Text('Cancel'),
             ),
 
@@ -331,7 +396,6 @@ class _HomePageState extends State<HomePage> {
                   Navigator.pop(dialogContext, value.trim());
                 }
               },
-
               child: Text(action),
             ),
           ],
@@ -380,7 +444,6 @@ class _HomePageState extends State<HomePage> {
               onPressed: () {
                 Navigator.pop(dialogContext, false);
               },
-
               child: const Text('Cancel'),
             ),
 
@@ -468,7 +531,6 @@ class _HomePageState extends State<HomePage> {
               onPressed: () {
                 Navigator.pop(dialogContext);
               },
-
               child: const Text('Cancel'),
             ),
           ],
@@ -522,8 +584,9 @@ class _HomePageState extends State<HomePage> {
                       children: [
                         Text(
                           'MyListApp',
+
                           style: TextStyle(
-                            fontSize: 28,
+                            fontSize: 26,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -1,
                             color: ink,
@@ -534,7 +597,8 @@ class _HomePageState extends State<HomePage> {
 
                         Text(
                           'Keep everything organized.',
-                          style: TextStyle(fontSize: 12, color: muted),
+
+                          style: TextStyle(fontSize: 11, color: muted),
                         ),
                       ],
                     ),
@@ -543,7 +607,6 @@ class _HomePageState extends State<HomePage> {
                   const SizedBox(width: 8),
 
                   // DELETE ENTIRE LIST
-                  // Part of the selected card's region.
                   TapRegion(
                     groupId: _selectionGroup,
 
@@ -556,7 +619,7 @@ class _HomePageState extends State<HomePage> {
                       tooltip: 'Delete selected list',
                       color: danger,
                       backgroundColor: dangerBackground,
-                      size: 42,
+                      size: 40,
 
                       onPressed: selectedList == null
                           ? null
@@ -564,7 +627,7 @@ class _HomePageState extends State<HomePage> {
                     ),
                   ),
 
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 6),
 
                   // CREATE NEW LIST
                   ActionButton(
@@ -572,8 +635,20 @@ class _HomePageState extends State<HomePage> {
                     tooltip: 'New list',
                     color: Colors.white,
                     backgroundColor: ink,
-                    size: 42,
+                    size: 40,
                     onPressed: addList,
+                  ),
+
+                  const SizedBox(width: 6),
+
+                  // SETTINGS BUTTON
+                  ActionButton(
+                    icon: Icons.settings_outlined,
+                    tooltip: 'Settings',
+                    color: ink,
+                    backgroundColor: const Color(0xFFE7E9ED),
+                    size: 40,
+                    onPressed: openSettings,
                   ),
                 ],
               ),
@@ -582,7 +657,6 @@ class _HomePageState extends State<HomePage> {
             // HEADER SEPARATOR
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 20),
-
               child: Divider(),
             ),
 
@@ -672,7 +746,7 @@ class _HomePageState extends State<HomePage> {
                       padding: const EdgeInsets.only(bottom: 16),
 
                       child: TapRegion(
-                        groupId: isSelected ? _selectionGroup : null,
+                        groupId: _selectionGroup,
 
                         child: ListCard(
                           list: list,
@@ -745,7 +819,7 @@ class ActionButton extends StatelessWidget {
           ),
         ),
 
-        icon: Icon(icon, size: size >= 40 ? 24 : 18),
+        icon: Icon(icon, size: size >= 40 ? 22 : 18),
       ),
     );
   }
@@ -776,241 +850,286 @@ class ListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return GestureDetector(
-      // RIGHT CLICK ON DESKTOP
+    final List<String> visibleItems = selected
+        ? list.items
+        : list.items.take(previewItemCount).toList();
 
-      onSecondaryTap: onSelect,
+    final int hiddenItems = list.items.length - visibleItems.length;
 
-      // LONG PRESS ON MOBILE
-      onLongPress: onSelect,
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
 
-      behavior: HitTestBehavior.opaque,
+      child: GestureDetector(
+        onTap: onSelect,
+        behavior: HitTestBehavior.opaque,
 
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        curve: Curves.easeOutCubic,
+        child: AnimatedSize(
+          duration: animationDuration,
+          curve: Curves.easeInOutCubic,
+          alignment: Alignment.topCenter,
 
-        constraints: const BoxConstraints(minHeight: 250),
+          child: AnimatedContainer(
+            duration: animationDuration,
+            curve: Curves.easeOutCubic,
 
-        padding: const EdgeInsets.all(16),
+            constraints: const BoxConstraints(minHeight: 250),
 
-        decoration: BoxDecoration(
-          color: Colors.white,
+            padding: const EdgeInsets.all(16),
 
-          borderRadius: BorderRadius.circular(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
 
-          border: Border.all(
-            color: selected ? const Color(0xFF929AA5) : border,
+              borderRadius: BorderRadius.circular(16),
 
-            width: selected ? 1.5 : 1,
-          ),
+              border: Border.all(
+                color: selected ? const Color(0xFF929AA5) : border,
 
-          boxShadow: [
-            BoxShadow(
-              color: selected
-                  ? const Color(0x20000000)
-                  : const Color(0x12000000),
+                width: selected ? 1.5 : 1,
+              ),
 
-              blurRadius: 18,
-              offset: const Offset(0, 6),
-            ),
+              boxShadow: [
+                BoxShadow(
+                  color: selected
+                      ? const Color(0x20000000)
+                      : const Color(0x12000000),
 
-            const BoxShadow(
-              color: Color(0x05000000),
-              blurRadius: 4,
-              offset: Offset(0, 1),
-            ),
-          ],
-        ),
-
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-
-          children: [
-            // CARD HEADER
-
-            Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-
-                  decoration: BoxDecoration(
-                    color: softGrey,
-
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-
-                  child: const Icon(
-                    Icons.format_list_bulleted_rounded,
-                    color: ink,
-                    size: 21,
-                  ),
+                  blurRadius: 18,
+                  offset: const Offset(0, 6),
                 ),
 
-                const SizedBox(width: 12),
-
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-
-                    children: [
-                      Text(
-                        list.title,
-
-                        overflow: TextOverflow.ellipsis,
-
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w600,
-                          color: ink,
-                          letterSpacing: -0.3,
-                        ),
-                      ),
-
-                      const SizedBox(height: 3),
-
-                      Text(
-                        '${list.items.length} '
-                        '${list.items.length == 1 ? 'item' : 'items'}',
-
-                        style: const TextStyle(fontSize: 12, color: muted),
-                      ),
-                    ],
-                  ),
-                ),
-
-                // ANIMATED EDITING CONTROLS
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 180),
-
-                  curve: Curves.easeOutCubic,
-                  alignment: Alignment.centerRight,
-
-                  child: selected
-                      ? Row(
-                          mainAxisSize: MainAxisSize.min,
-
-                          children: [
-                            // RENAME LIST
-
-                            ActionButton(
-                              icon: Icons.edit_outlined,
-                              tooltip: 'Rename list',
-                              color: ink,
-                              backgroundColor: softGrey,
-                              onPressed: onRename,
-                            ),
-
-                            const SizedBox(width: 6),
-
-                            // REMOVE ITEM
-                            ActionButton(
-                              icon: Icons.close_rounded,
-                              tooltip: 'Remove item',
-                              color: danger,
-
-                              backgroundColor: dangerBackground,
-
-                              onPressed: list.items.isEmpty
-                                  ? null
-                                  : onRemoveItem,
-                            ),
-
-                            const SizedBox(width: 6),
-
-                            // ADD ITEM
-                            ActionButton(
-                              icon: Icons.add_rounded,
-                              tooltip: 'Add item',
-                              color: ink,
-                              backgroundColor: softGrey,
-                              onPressed: onAddItem,
-                            ),
-                          ],
-                        )
-                      : const SizedBox.shrink(),
+                const BoxShadow(
+                  color: Color(0x05000000),
+                  blurRadius: 4,
+                  offset: Offset(0, 1),
                 ),
               ],
             ),
 
-            const SizedBox(height: 14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
 
-            const Divider(),
+              children: [
+                // CARD HEADER
 
-            const SizedBox(height: 8),
-
-            // EMPTY LIST
-            if (list.items.isEmpty)
-              const SizedBox(
-                height: 150,
-
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-
-                    children: [
-                      Icon(
-                        Icons.assignment_outlined,
-                        color: Color(0xFFB4BBC5),
-                        size: 30,
-                      ),
-
-                      SizedBox(height: 8),
-
-                      Text(
-                        'No items yet',
-
-                        style: TextStyle(fontSize: 12, color: muted),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-
-            // LIST ITEMS
-            if (list.items.isNotEmpty)
-              ...List.generate(list.items.length, (index) {
-                return Column(
+                Row(
                   children: [
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 12,
+                    Container(
+                      width: 40,
+                      height: 40,
+
+                      decoration: BoxDecoration(
+                        color: softGrey,
+
+                        borderRadius: BorderRadius.circular(11),
                       ),
 
-                      child: Row(
+                      child: const Icon(
+                        Icons.format_list_bulleted_rounded,
+                        color: ink,
+                        size: 21,
+                      ),
+                    ),
+
+                    const SizedBox(width: 12),
+
+                    Expanded(
+                      child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
 
                         children: [
-                          const Padding(
-                            padding: EdgeInsets.only(top: 6),
+                          Text(
+                            list.title,
 
-                            child: Icon(
-                              Icons.circle_outlined,
-                              color: muted,
-                              size: 10,
+                            overflow: TextOverflow.ellipsis,
+
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w600,
+                              color: ink,
+                              letterSpacing: -0.3,
                             ),
                           ),
 
-                          const SizedBox(width: 12),
+                          const SizedBox(height: 3),
 
-                          Expanded(
-                            child: Text(
-                              list.items[index],
+                          Text(
+                            '${list.items.length} '
+                            '${list.items.length == 1 ? 'item' : 'items'}',
 
-                              style: const TextStyle(fontSize: 14, color: ink),
-                            ),
+                            style: const TextStyle(fontSize: 12, color: muted),
                           ),
                         ],
                       ),
                     ),
 
-                    if (index < list.items.length - 1) const Divider(),
+                    // EDITING CONTROLS
+                    AnimatedSize(
+                      duration: animationDuration,
+                      curve: Curves.easeOutCubic,
+                      alignment: Alignment.centerRight,
+
+                      child: selected
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+
+                              children: [
+                                // RENAME LIST
+
+                                ActionButton(
+                                  icon: Icons.edit_outlined,
+
+                                  tooltip: 'Rename list',
+                                  color: ink,
+                                  backgroundColor: softGrey,
+                                  onPressed: onRename,
+                                ),
+
+                                const SizedBox(width: 6),
+
+                                // REMOVE ITEM
+                                ActionButton(
+                                  icon: Icons.close_rounded,
+                                  tooltip: 'Remove item',
+                                  color: danger,
+
+                                  backgroundColor: dangerBackground,
+
+                                  onPressed: list.items.isEmpty
+                                      ? null
+                                      : onRemoveItem,
+                                ),
+
+                                const SizedBox(width: 6),
+
+                                // ADD ITEM
+                                ActionButton(
+                                  icon: Icons.add_rounded,
+                                  tooltip: 'Add item',
+                                  color: ink,
+                                  backgroundColor: softGrey,
+                                  onPressed: onAddItem,
+                                ),
+                              ],
+                            )
+                          : const SizedBox.shrink(),
+                    ),
                   ],
-                );
-              }),
-          ],
+                ),
+
+                // KEEP ONLY THE HEADER SEPARATOR
+                const SizedBox(height: 14),
+
+                const Divider(),
+
+                const SizedBox(height: 8),
+
+                // EMPTY LIST
+                if (list.items.isEmpty)
+                  const SizedBox(
+                    height: 150,
+
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+
+                        children: [
+                          Icon(
+                            Icons.assignment_outlined,
+                            color: Color(0xFFB4BBC5),
+                            size: 30,
+                          ),
+
+                          SizedBox(height: 8),
+
+                          Text(
+                            'No items yet',
+
+                            style: TextStyle(fontSize: 12, color: muted),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                // LIST ITEMS
+                // No bullets or horizontal separators.
+                for (final item in visibleItems)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 8,
+                    ),
+
+                    child: SizedBox(
+                      width: double.infinity,
+
+                      child: Text(
+                        item,
+
+                        maxLines: selected ? null : 1,
+
+                        overflow: selected
+                            ? TextOverflow.visible
+                            : TextOverflow.ellipsis,
+
+                        style: const TextStyle(
+                          fontSize: 14,
+                          height: 1.4,
+                          color: ink,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                // HIDDEN ITEMS INDICATOR
+                if (!selected && hiddenItems > 0) ...[
+                  const SizedBox(height: 12),
+
+                  Center(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 7,
+                      ),
+
+                      decoration: BoxDecoration(
+                        color: softGrey,
+
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+
+                        children: [
+                          Text(
+                            '+ $hiddenItems more '
+                            '${hiddenItems == 1 ? 'item' : 'items'}',
+
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                              color: muted,
+                            ),
+                          ),
+
+                          const SizedBox(width: 4),
+
+                          const Icon(
+                            Icons.keyboard_arrow_down_rounded,
+                            size: 16,
+                            color: muted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 4),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
     );
