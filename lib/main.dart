@@ -5,22 +5,20 @@ import 'package:flutter/services.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:window_manager/legacy.dart';
+import 'package:scroll_edge_blur/scroll_edge_blur.dart';
 
-// ─────────────────────────────────────
+// ═══════════════════════════════════════
 // APPLICATION SETTINGS
-// ─────────────────────────────────────
-
-const Color background = Color(0xFFF5F6F8);
-const Color ink = Color(0xFF20242B);
-const Color muted = Color(0xFF858C96);
-const Color border = Color(0xFFD9DEE5);
-const Color softGrey = Color(0xFFF3F4F6);
-const Color danger = Color(0xFFC43D3D);
-const Color dangerBackground = Color(0xFFFBE8E8);
+// ═══════════════════════════════════════
 
 const Size windowSize = Size(400, 750);
 
-const int previewItemCount = 5;
+const int previewItemCount = 4;
+
+const double bottomFadeHeight = 160;
+const double bottomToolbarMargin = 24;
+const double blurStrength = 4;
+const double cardFadeHeight = 38;
 
 const animationDuration = Duration(milliseconds: 220);
 
@@ -30,9 +28,73 @@ bool get isDesktop =>
         defaultTargetPlatform == TargetPlatform.linux ||
         defaultTargetPlatform == TargetPlatform.macOS);
 
-// ─────────────────────────────────────
+// ═══════════════════════════════════════
+// COLOR PALETTES
+// ═══════════════════════════════════════
+
+class AppColors {
+  final Color background;
+  final Color card;
+  final Color ink;
+  final Color muted;
+  final Color border;
+  final Color softGrey;
+  final Color danger;
+  final Color dangerBackground;
+  final Color scrollbar;
+  final Color selectedBorder;
+  final Color shadow;
+
+  const AppColors({
+    required this.background,
+    required this.card,
+    required this.ink,
+    required this.muted,
+    required this.border,
+    required this.softGrey,
+    required this.danger,
+    required this.dangerBackground,
+    required this.scrollbar,
+    required this.selectedBorder,
+    required this.shadow,
+  });
+
+  static const light = AppColors(
+    background: Color(0xFFF5F6F8),
+    card: Color(0xFFFFFFFF),
+    ink: Color(0xFF20242B),
+    muted: Color(0xFF747C88),
+    border: Color(0xFFD9DEE5),
+    softGrey: Color(0xFFEDEFF2),
+    danger: Color(0xFFC43D3D),
+    dangerBackground: Color(0xFFFBE8E8),
+    scrollbar: Color(0xFFB9BEC7),
+    selectedBorder: Color(0xFF929AA5),
+    shadow: Color(0x12000000),
+  );
+
+  static const dark = AppColors(
+    background: Color(0xFF141619),
+    card: Color(0xFF202328),
+    ink: Color(0xFFF1F3F5),
+    muted: Color(0xFFA0A7B2),
+    border: Color(0xFF353A42),
+    softGrey: Color(0xFF30343B),
+    danger: Color(0xFFF08080),
+    dangerBackground: Color(0xFF43272B),
+    scrollbar: Color(0xFF555C66),
+    selectedBorder: Color(0xFF828C99),
+    shadow: Color(0x40000000),
+  );
+
+  static AppColors of(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark ? dark : light;
+  }
+}
+
+// ═══════════════════════════════════════
 // INITIALIZATION
-// ─────────────────────────────────────
+// ═══════════════════════════════════════
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -40,13 +102,20 @@ Future<void> main() async {
   if (isDesktop) {
     await windowManager.ensureInitialized();
 
-    const windowOptions = WindowOptions(
+    final systemBrightness =
+        WidgetsBinding.instance.platformDispatcher.platformBrightness;
+
+    final initialColors = systemBrightness == Brightness.dark
+        ? AppColors.dark
+        : AppColors.light;
+
+    final windowOptions = WindowOptions(
       size: windowSize,
       minimumSize: windowSize,
       maximumSize: windowSize,
       center: true,
-      title: 'MyListApp',
-      backgroundColor: background,
+      title: "Phil's Lists",
+      backgroundColor: initialColors.background,
     );
 
     await windowManager.waitUntilReadyToShow(windowOptions, () async {
@@ -66,9 +135,9 @@ Future<void> main() async {
   runApp(const MyListApp());
 }
 
-// ─────────────────────────────────────
+// ═══════════════════════════════════════
 // SMOOTH SCROLLING
-// ─────────────────────────────────────
+// ═══════════════════════════════════════
 
 class SmoothScrollController extends ScrollController {
   @override
@@ -106,10 +175,7 @@ class SmoothScrollPosition extends ScrollPositionWithSingleContext {
       return;
     }
 
-    if (!hasContentDimensions) {
-      super.pointerScroll(delta);
-      return;
-    }
+    if (!hasContentDimensions) return;
 
     final bool isAnimating = activity is DrivenScrollActivity;
 
@@ -123,9 +189,9 @@ class SmoothScrollPosition extends ScrollPositionWithSingleContext {
         .clamp(minScrollExtent, maxScrollExtent)
         .toDouble();
 
-    if (isAnimating && destination == _target) {
-      return;
-    }
+    if (isAnimating && destination == _target) return;
+
+    if (!isAnimating && destination == pixels) return;
 
     _target = destination;
 
@@ -143,9 +209,9 @@ class SmoothScrollPosition extends ScrollPositionWithSingleContext {
   }
 }
 
-// ─────────────────────────────────────
+// ═══════════════════════════════════════
 // DATA MODEL
-// ─────────────────────────────────────
+// ═══════════════════════════════════════
 
 class MyList {
   final int id;
@@ -156,76 +222,142 @@ class MyList {
     : items = items ?? [];
 }
 
-// ─────────────────────────────────────
+// ═══════════════════════════════════════
 // APPLICATION THEME
-// ─────────────────────────────────────
+// ═══════════════════════════════════════
 
-class MyListApp extends StatelessWidget {
+ThemeData createTheme(bool dark) {
+  final colors = dark ? AppColors.dark : AppColors.light;
+
+  final brightness = dark ? Brightness.dark : Brightness.light;
+
+  return ThemeData(
+    useMaterial3: true,
+    brightness: brightness,
+    scaffoldBackgroundColor: colors.background,
+
+    colorScheme:
+        ColorScheme.fromSeed(
+          seedColor: const Color(0xFF747C88),
+          brightness: brightness,
+        ).copyWith(
+          primary: colors.ink,
+          onPrimary: colors.background,
+          surface: colors.card,
+          onSurface: colors.ink,
+          onSurfaceVariant: colors.muted,
+          surfaceContainerHigh: colors.softGrey,
+          surfaceContainerHighest: colors.softGrey,
+          outline: colors.selectedBorder,
+          outlineVariant: colors.border,
+          error: colors.danger,
+          onError: colors.background,
+        ),
+
+    appBarTheme: AppBarTheme(
+      backgroundColor: colors.background,
+      foregroundColor: colors.ink,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+    ),
+
+    scrollbarTheme: ScrollbarThemeData(
+      thumbColor: WidgetStateProperty.all(colors.scrollbar),
+      thickness: WidgetStateProperty.all(4.0),
+      radius: const Radius.circular(20),
+      crossAxisMargin: 3,
+      mainAxisMargin: 8,
+    ),
+
+    dividerTheme: DividerThemeData(
+      color: colors.border,
+      thickness: 1,
+      space: 1,
+    ),
+
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: colors.background,
+
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: colors.border),
+      ),
+
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(12),
+        borderSide: BorderSide(color: colors.selectedBorder, width: 1.5),
+      ),
+    ),
+  );
+}
+
+// ═══════════════════════════════════════
+// APPLICATION ROOT
+// ═══════════════════════════════════════
+
+class MyListApp extends StatefulWidget {
   const MyListApp({super.key});
 
   @override
+  State<MyListApp> createState() => _MyListAppState();
+}
+
+class _MyListAppState extends State<MyListApp> {
+  final ValueNotifier<ThemeMode> _themeMode = ValueNotifier(ThemeMode.system);
+
+  @override
+  void dispose() {
+    _themeMode.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'MyListApp',
-      debugShowCheckedModeBanner: false,
-      themeMode: ThemeMode.light,
+    return ValueListenableBuilder<ThemeMode>(
+      valueListenable: _themeMode,
 
-      scrollBehavior: const MaterialScrollBehavior().copyWith(
-        scrollbars: false,
-      ),
+      builder: (context, mode, child) {
+        return MaterialApp(
+          title: 'MyListApp',
+          debugShowCheckedModeBanner: false,
 
-      theme: ThemeData(
-        useMaterial3: true,
-        brightness: Brightness.light,
-        scaffoldBackgroundColor: background,
+          themeMode: mode,
+          theme: createTheme(false),
+          darkTheme: createTheme(true),
 
-        colorScheme: const ColorScheme.light(
-          primary: ink,
-          onPrimary: Colors.white,
-          surface: Colors.white,
-          onSurface: ink,
-          error: danger,
-        ),
+          themeAnimationDuration: animationDuration,
+          themeAnimationCurve: Curves.easeInOut,
 
-        appBarTheme: const AppBarTheme(
-          backgroundColor: background,
-          foregroundColor: ink,
-          surfaceTintColor: Colors.transparent,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-        ),
+          scrollBehavior: const MaterialScrollBehavior().copyWith(
+            scrollbars: false,
+          ),
 
-        scrollbarTheme: ScrollbarThemeData(
-          thumbColor: WidgetStateProperty.all(const Color(0xFFB9BEC7)),
-          thickness: WidgetStateProperty.all(4.0),
-          radius: const Radius.circular(20),
-          crossAxisMargin: 3,
-          mainAxisMargin: 8,
-        ),
-
-        dividerTheme: const DividerThemeData(
-          color: border,
-          thickness: 1,
-          space: 1,
-        ),
-      ),
-
-      home: const HomePage(),
+          home: HomePage(themeMode: _themeMode),
+        );
+      },
     );
   }
 }
 
-// ─────────────────────────────────────
+// ═══════════════════════════════════════
 // SETTINGS PAGE
-// ─────────────────────────────────────
+// ═══════════════════════════════════════
 
 class SettingsPage extends StatelessWidget {
-  const SettingsPage({super.key});
+  final ValueNotifier<ThemeMode> themeMode;
+
+  const SettingsPage({super.key, required this.themeMode});
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: colors.background,
 
       appBar: AppBar(
         title: const Text(
@@ -240,9 +372,7 @@ class SettingsPage extends StatelessWidget {
         leading: IconButton(
           tooltip: 'Back',
           icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () {
-            Navigator.pop(context);
-          },
+          onPressed: () => Navigator.pop(context),
         ),
 
         bottom: const PreferredSize(
@@ -254,18 +384,203 @@ class SettingsPage extends StatelessWidget {
         ),
       ),
 
-      // Empty for now.
-      body: const SizedBox.expand(),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+
+          children: [
+            Text(
+              'Appearance',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                color: colors.ink,
+                letterSpacing: -0.5,
+              ),
+            ),
+
+            const SizedBox(height: 14),
+
+            Container(
+              decoration: BoxDecoration(
+                color: colors.card,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: colors.border),
+
+                boxShadow: [
+                  BoxShadow(
+                    color: colors.shadow,
+                    blurRadius: 16,
+                    offset: const Offset(0, 5),
+                  ),
+                ],
+              ),
+
+              child: Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.palette_outlined,
+                          color: colors.ink,
+                          size: 22,
+                        ),
+
+                        const SizedBox(width: 12),
+
+                        Text(
+                          'Theme',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: colors.ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const Divider(),
+
+                  ValueListenableBuilder<ThemeMode>(
+                    valueListenable: themeMode,
+
+                    builder: (context, mode, child) {
+                      return Column(
+                        children: [
+                          ThemeOption(
+                            title: 'Light',
+                            subtitle: 'Always use light mode',
+                            icon: Icons.light_mode_outlined,
+                            selected: mode == ThemeMode.light,
+                            onTap: () {
+                              themeMode.value = ThemeMode.light;
+                            },
+                          ),
+
+                          ThemeOption(
+                            title: 'Dark',
+                            subtitle: 'Always use dark mode',
+                            icon: Icons.dark_mode_outlined,
+                            selected: mode == ThemeMode.dark,
+                            onTap: () {
+                              themeMode.value = ThemeMode.dark;
+                            },
+                          ),
+
+                          ThemeOption(
+                            title: 'System',
+                            subtitle: 'Follow device settings',
+                            icon: Icons.devices_outlined,
+                            selected: mode == ThemeMode.system,
+                            onTap: () {
+                              themeMode.value = ThemeMode.system;
+                            },
+                          ),
+
+                          const SizedBox(height: 8),
+                        ],
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 14),
+
+            Text(
+              'Choose how MyListApp looks on your device.',
+              style: TextStyle(color: colors.muted, fontSize: 12),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
-// ─────────────────────────────────────
+// ═══════════════════════════════════════
+// THEME OPTION
+// ═══════════════════════════════════════
+
+class ThemeOption extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const ThemeOption({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+
+      child: Material(
+        color: selected ? colors.softGrey : Colors.transparent,
+
+        borderRadius: BorderRadius.circular(12),
+
+        child: ListTile(
+          selected: selected,
+          onTap: onTap,
+
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+
+          leading: Icon(icon, color: colors.ink, size: 23),
+
+          title: Text(
+            title,
+            style: TextStyle(
+              color: colors.ink,
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+
+          subtitle: Text(
+            subtitle,
+            style: TextStyle(color: colors.muted, fontSize: 12),
+          ),
+
+          trailing: Icon(
+            selected
+                ? Icons.check_circle_rounded
+                : Icons.radio_button_unchecked_rounded,
+
+            color: selected ? colors.ink : colors.muted,
+            size: 21,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════
 // HOME PAGE
-// ─────────────────────────────────────
+// ═══════════════════════════════════════
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final ValueNotifier<ThemeMode> themeMode;
+
+  const HomePage({super.key, required this.themeMode});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -278,13 +593,9 @@ class _HomePageState extends State<HomePage> {
 
   final Object _selectionGroup = Object();
 
-  final List<MyList> lists = [
-    MyList(id: 1, title: 'List 1'),
-    MyList(id: 2, title: 'List 2'),
-    MyList(id: 3, title: 'List 3'),
-  ];
+  final List<MyList> lists = [];
 
-  int _nextListId = 4;
+  int _nextListId = 1;
   int? _selectedListId;
 
   // FIND SELECTED LIST
@@ -319,17 +630,19 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  // OPEN SETTINGS PAGE
+  // OPEN SETTINGS
 
   void openSettings() {
     clearSelection();
 
-    Navigator.of(
-      context,
-    ).push(MaterialPageRoute<void>(builder: (context) => const SettingsPage()));
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => SettingsPage(themeMode: widget.themeMode),
+      ),
+    );
   }
 
-  // CREATE NEW LIST
+  // CREATE LIST
 
   void addList() {
     setState(() {
@@ -363,13 +676,7 @@ class _HomePageState extends State<HomePage> {
             autofocus: true,
             textInputAction: TextInputAction.done,
 
-            decoration: InputDecoration(
-              hintText: hint,
-
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
+            decoration: InputDecoration(hintText: hint),
 
             onChanged: (text) {
               value = text;
@@ -423,7 +730,7 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  // DELETE SELECTED LIST
+  // DELETE LIST
 
   Future<void> deleteSelectedList() async {
     final list = selectedList;
@@ -434,6 +741,8 @@ class _HomePageState extends State<HomePage> {
       context: context,
 
       builder: (dialogContext) {
+        final colors = AppColors.of(dialogContext);
+
         return AlertDialog(
           title: const Text('Delete list?'),
 
@@ -449,8 +758,8 @@ class _HomePageState extends State<HomePage> {
 
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: danger,
-                foregroundColor: Colors.white,
+                backgroundColor: colors.danger,
+                foregroundColor: colors.background,
               ),
 
               onPressed: () {
@@ -500,6 +809,8 @@ class _HomePageState extends State<HomePage> {
       context: context,
 
       builder: (dialogContext) {
+        final colors = AppColors.of(dialogContext);
+
         return SimpleDialog(
           title: const Text('Remove item'),
 
@@ -515,7 +826,7 @@ class _HomePageState extends State<HomePage> {
 
                   child: Row(
                     children: [
-                      const Icon(Icons.close_rounded, color: danger, size: 20),
+                      Icon(Icons.close_rounded, color: colors.danger, size: 20),
 
                       const SizedBox(width: 12),
 
@@ -556,14 +867,16 @@ class _HomePageState extends State<HomePage> {
     super.dispose();
   }
 
-  // ─────────────────────────────────────
+  // ═════════════════════════════════════
   // MAIN INTERFACE
-  // ─────────────────────────────────────
+  // ═════════════════════════════════════
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+
     return Scaffold(
-      backgroundColor: background,
+      backgroundColor: colors.background,
 
       body: SafeArea(
         child: Column(
@@ -577,84 +890,44 @@ class _HomePageState extends State<HomePage> {
 
               child: Row(
                 children: [
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
 
                       children: [
                         Text(
-                          'MyListApp',
-
+                          "Phil's Lists",
                           style: TextStyle(
-                            fontSize: 26,
+                            fontSize: 28,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -1,
-                            color: ink,
+                            color: colors.ink,
                           ),
                         ),
 
-                        SizedBox(height: 4),
+                        const SizedBox(height: 4),
 
                         Text(
                           'Keep everything organized.',
-
-                          style: TextStyle(fontSize: 11, color: muted),
+                          style: TextStyle(fontSize: 12, color: colors.muted),
                         ),
                       ],
                     ),
                   ),
 
-                  const SizedBox(width: 8),
-
-                  // DELETE ENTIRE LIST
-                  TapRegion(
-                    groupId: _selectionGroup,
-
-                    onTapOutside: (_) {
-                      clearSelection();
-                    },
-
-                    child: ActionButton(
-                      icon: Icons.close_rounded,
-                      tooltip: 'Delete selected list',
-                      color: danger,
-                      backgroundColor: dangerBackground,
-                      size: 40,
-
-                      onPressed: selectedList == null
-                          ? null
-                          : deleteSelectedList,
-                    ),
-                  ),
-
-                  const SizedBox(width: 6),
-
-                  // CREATE NEW LIST
-                  ActionButton(
-                    icon: Icons.add_rounded,
-                    tooltip: 'New list',
-                    color: Colors.white,
-                    backgroundColor: ink,
-                    size: 40,
-                    onPressed: addList,
-                  ),
-
-                  const SizedBox(width: 6),
-
                   // SETTINGS BUTTON
                   ActionButton(
                     icon: Icons.settings_outlined,
                     tooltip: 'Settings',
-                    color: ink,
-                    backgroundColor: const Color(0xFFE7E9ED),
-                    size: 40,
+                    color: colors.ink,
+                    backgroundColor: colors.softGrey,
+                    size: 44,
                     onPressed: openSettings,
                   ),
                 ],
               ),
             ),
 
-            // HEADER SEPARATOR
             const Padding(
               padding: EdgeInsets.symmetric(horizontal: 20),
               child: Divider(),
@@ -666,14 +939,13 @@ class _HomePageState extends State<HomePage> {
 
               child: Row(
                 children: [
-                  const Text(
+                  Text(
                     'My Lists',
-
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
                       letterSpacing: -0.5,
-                      color: ink,
+                      color: colors.ink,
                     ),
                   ),
 
@@ -683,7 +955,7 @@ class _HomePageState extends State<HomePage> {
                     '${lists.length} '
                     '${lists.length == 1 ? 'list' : 'lists'}',
 
-                    style: const TextStyle(fontSize: 12, color: muted),
+                    style: TextStyle(fontSize: 12, color: colors.muted),
                   ),
                 ],
               ),
@@ -691,79 +963,85 @@ class _HomePageState extends State<HomePage> {
 
             // SCROLLABLE LIST AREA
             Expanded(
-              child: Scrollbar(
-                controller: _scrollController,
-                thumbVisibility: isDesktop,
-                interactive: true,
+              child: Stack(
+                children: [
+                  Positioned.fill(
+                    child: lists.isEmpty
+                        ? const Padding(
+                            padding: EdgeInsets.only(bottom: 90),
+                            child: EmptyState(),
+                          )
+                        : Scrollbar(
+                            controller: _scrollController,
+                            thumbVisibility: isDesktop,
+                            interactive: true,
 
-                child: ListView.builder(
-                  controller: _scrollController,
+                            child: ListView.builder(
+                              controller: _scrollController,
 
-                  padding: const EdgeInsets.fromLTRB(18, 8, 18, 20),
+                              padding: const EdgeInsets.fromLTRB(
+                                18,
+                                8,
+                                18,
+                                bottomFadeHeight + 16,
+                              ),
 
-                  itemCount: lists.isEmpty ? 1 : lists.length,
+                              itemCount: lists.length,
 
-                  itemBuilder: (context, index) {
-                    if (lists.isEmpty) {
-                      return const Padding(
-                        padding: EdgeInsets.all(30),
+                              itemBuilder: (context, index) {
+                                final list = lists[index];
 
-                        child: Column(
-                          children: [
-                            Icon(
-                              Icons.list_alt_rounded,
-                              size: 44,
-                              color: muted,
+                                return Padding(
+                                  key: ValueKey(list.id),
+
+                                  padding: const EdgeInsets.only(bottom: 16),
+
+                                  child: TapRegion(
+                                    groupId: _selectionGroup,
+
+                                    child: ListCard(
+                                      list: list,
+
+                                      selected: _selectedListId == list.id,
+
+                                      onSelect: () => selectList(list),
+
+                                      onRename: () => renameList(list),
+
+                                      onAddItem: () => addItem(list),
+
+                                      onRemoveItem: () => removeItem(list),
+                                    ),
+                                  ),
+                                );
+                              },
                             ),
+                          ),
+                  ),
 
-                            SizedBox(height: 12),
+                  // SMOOTH BOTTOM FADE
+                  const Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: bottomFadeHeight,
+                    child: BottomBlur(),
+                  ),
 
-                            Text(
-                              'No lists yet',
+                  // BOTTOM-RIGHT FLOATING BUTTONS
+                  Positioned(
+                    right: 20,
+                    bottom: bottomToolbarMargin,
 
-                              style: TextStyle(color: muted),
-                            ),
-
-                            SizedBox(height: 8),
-
-                            Text(
-                              'Press + to create a list.',
-
-                              style: TextStyle(color: muted, fontSize: 12),
-                            ),
-                          ],
-                        ),
-                      );
-                    }
-
-                    final list = lists[index];
-
-                    final bool isSelected = _selectedListId == list.id;
-
-                    return Padding(
-                      key: ValueKey(list.id),
-
-                      padding: const EdgeInsets.only(bottom: 16),
-
-                      child: TapRegion(
-                        groupId: _selectionGroup,
-
-                        child: ListCard(
-                          list: list,
-                          selected: isSelected,
-
-                          onSelect: () => selectList(list),
-
-                          onRename: () => renameList(list),
-
-                          onAddItem: () => addItem(list),
-
-                          onRemoveItem: () => removeItem(list),
-                        ),
-                      ),
-                    );
-                  },
-                ),
+                    child: BottomToolbar(
+                      selectionGroup: _selectionGroup,
+                      hasSelection: selectedList != null,
+                      onTapOutside: clearSelection,
+                      onAdd: addList,
+                      onDelete: deleteSelectedList,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -773,9 +1051,239 @@ class _HomePageState extends State<HomePage> {
   }
 }
 
-// ─────────────────────────────────────
+// ═══════════════════════════════════════
+// REUSABLE PROGRESSIVE BLUR
+// ═══════════════════════════════════════
+
+class ProgressiveFade extends StatelessWidget {
+  final Color color;
+  final double strength;
+  final bool screenFade;
+
+  const ProgressiveFade({
+    super.key,
+    required this.color,
+    this.strength = blurStrength,
+    this.screenFade = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Stack(
+        fit: StackFit.expand,
+
+        children: [
+          EdgeBlur(
+            edge: BlurEdge.bottom,
+            sigma: strength,
+            curve: Curves.easeInOutSine,
+          ),
+
+          DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+
+                colors: List.generate(21, (index) {
+                  final t = index / 20;
+
+                  final opacity = screenFade
+                      ? t * t * t * t
+                      : t * t * (3 - 2 * t);
+
+                  return color.withValues(alpha: opacity);
+                }),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════
+// BOTTOM SCREEN BLUR
+// ═══════════════════════════════════════
+
+class BottomBlur extends StatelessWidget {
+  const BottomBlur({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+
+    return ProgressiveFade(color: colors.background, screenFade: true);
+  }
+}
+
+// ═══════════════════════════════════════
+// FLOATING BOTTOM TOOLBAR
+// No background, border, shadow or padding.
+// ═══════════════════════════════════════
+
+class BottomToolbar extends StatelessWidget {
+  final Object selectionGroup;
+  final bool hasSelection;
+  final VoidCallback onTapOutside;
+  final VoidCallback onAdd;
+  final VoidCallback onDelete;
+
+  const BottomToolbar({
+    super.key,
+    required this.selectionGroup,
+    required this.hasSelection,
+    required this.onTapOutside,
+    required this.onAdd,
+    required this.onDelete,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+
+    return TapRegion(
+      groupId: selectionGroup,
+      onTapOutside: (_) => onTapOutside(),
+
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+
+        children: [
+          // ANIMATED DELETE BUTTON
+
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: hasSelection ? 1.0 : 0.0),
+
+            duration: animationDuration,
+            curve: Curves.easeOutCubic,
+
+            builder: (context, value, child) {
+              return ClipRect(
+                child: Align(
+                  alignment: Alignment.centerRight,
+                  widthFactor: value,
+
+                  child: Opacity(
+                    opacity: value,
+
+                    child: IgnorePointer(
+                      ignoring: !hasSelection,
+
+                      child: ExcludeSemantics(
+                        excluding: !hasSelection,
+                        child: child,
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+
+              children: [
+                ActionButton(
+                  icon: Icons.close_rounded,
+                  tooltip: 'Delete selected list',
+                  color: colors.danger,
+
+                  backgroundColor: colors.dangerBackground,
+
+                  size: 50,
+
+                  onPressed: hasSelection ? onDelete : null,
+                ),
+
+                const SizedBox(width: 10),
+              ],
+            ),
+          ),
+
+          // ADD LIST BUTTON
+          // Always visible on the right.
+          ActionButton(
+            icon: Icons.add_rounded,
+            tooltip: 'New list',
+            color: colors.background,
+            backgroundColor: colors.ink,
+            size: 50,
+            onPressed: onAdd,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════
+// EMPTY HOME PAGE
+// ═══════════════════════════════════════
+
+class EmptyState extends StatelessWidget {
+  const EmptyState({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+
+          children: [
+            Container(
+              width: 80,
+              height: 80,
+
+              decoration: BoxDecoration(
+                color: colors.softGrey,
+                borderRadius: BorderRadius.circular(24),
+              ),
+
+              child: Icon(
+                Icons.list_alt_rounded,
+                size: 38,
+                color: colors.muted,
+              ),
+            ),
+
+            const SizedBox(height: 20),
+
+            Text(
+              'No lists yet',
+
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w600,
+                color: colors.ink,
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            Text(
+              'Press + below to create your first list.',
+              textAlign: TextAlign.center,
+
+              style: TextStyle(fontSize: 13, color: colors.muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ═══════════════════════════════════════
 // REUSABLE ACTION BUTTON
-// ─────────────────────────────────────
+// ═══════════════════════════════════════
 
 class ActionButton extends StatelessWidget {
   final IconData icon;
@@ -797,6 +1305,8 @@ class ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+
     return SizedBox(
       width: size,
       height: size,
@@ -810,24 +1320,31 @@ class ActionButton extends StatelessWidget {
           foregroundColor: color,
           backgroundColor: backgroundColor,
 
-          disabledForegroundColor: const Color(0xFFBCC1C8),
+          disabledForegroundColor: colors.muted.withValues(alpha: 0.45),
 
-          disabledBackgroundColor: const Color(0xFFE9EBEF),
+          disabledBackgroundColor: colors.softGrey,
 
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(size >= 50 ? 16 : 11),
           ),
         ),
 
-        icon: Icon(icon, size: size >= 40 ? 22 : 18),
+        icon: Icon(
+          icon,
+          size: size >= 50
+              ? 27
+              : size >= 40
+              ? 22
+              : 18,
+        ),
       ),
     );
   }
 }
 
-// ─────────────────────────────────────
+// ═══════════════════════════════════════
 // LIST CARD
-// ─────────────────────────────────────
+// ═══════════════════════════════════════
 
 class ListCard extends StatelessWidget {
   final MyList list;
@@ -850,6 +1367,8 @@ class ListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AppColors.of(context);
+
     final List<String> visibleItems = selected
         ? list.items
         : list.items.take(previewItemCount).toList();
@@ -877,30 +1396,21 @@ class ListCard extends StatelessWidget {
             padding: const EdgeInsets.all(16),
 
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: colors.card,
 
               borderRadius: BorderRadius.circular(16),
 
               border: Border.all(
-                color: selected ? const Color(0xFF929AA5) : border,
+                color: selected ? colors.selectedBorder : colors.border,
 
                 width: selected ? 1.5 : 1,
               ),
 
               boxShadow: [
                 BoxShadow(
-                  color: selected
-                      ? const Color(0x20000000)
-                      : const Color(0x12000000),
-
-                  blurRadius: 18,
+                  color: colors.shadow,
+                  blurRadius: selected ? 22 : 18,
                   offset: const Offset(0, 6),
-                ),
-
-                const BoxShadow(
-                  color: Color(0x05000000),
-                  blurRadius: 4,
-                  offset: Offset(0, 1),
                 ),
               ],
             ),
@@ -918,14 +1428,14 @@ class ListCard extends StatelessWidget {
                       height: 40,
 
                       decoration: BoxDecoration(
-                        color: softGrey,
+                        color: colors.softGrey,
 
                         borderRadius: BorderRadius.circular(11),
                       ),
 
-                      child: const Icon(
+                      child: Icon(
                         Icons.format_list_bulleted_rounded,
-                        color: ink,
+                        color: colors.ink,
                         size: 21,
                       ),
                     ),
@@ -939,13 +1449,12 @@ class ListCard extends StatelessWidget {
                         children: [
                           Text(
                             list.title,
-
                             overflow: TextOverflow.ellipsis,
 
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w600,
-                              color: ink,
+                              color: colors.ink,
                               letterSpacing: -0.3,
                             ),
                           ),
@@ -956,13 +1465,13 @@ class ListCard extends StatelessWidget {
                             '${list.items.length} '
                             '${list.items.length == 1 ? 'item' : 'items'}',
 
-                            style: const TextStyle(fontSize: 12, color: muted),
+                            style: TextStyle(fontSize: 12, color: colors.muted),
                           ),
                         ],
                       ),
                     ),
 
-                    // EDITING CONTROLS
+                    // CARD EDITING CONTROLS
                     AnimatedSize(
                       duration: animationDuration,
                       curve: Curves.easeOutCubic,
@@ -977,10 +1486,11 @@ class ListCard extends StatelessWidget {
 
                                 ActionButton(
                                   icon: Icons.edit_outlined,
-
                                   tooltip: 'Rename list',
-                                  color: ink,
-                                  backgroundColor: softGrey,
+                                  color: colors.ink,
+
+                                  backgroundColor: colors.softGrey,
+
                                   onPressed: onRename,
                                 ),
 
@@ -990,9 +1500,9 @@ class ListCard extends StatelessWidget {
                                 ActionButton(
                                   icon: Icons.close_rounded,
                                   tooltip: 'Remove item',
-                                  color: danger,
+                                  color: colors.danger,
 
-                                  backgroundColor: dangerBackground,
+                                  backgroundColor: colors.dangerBackground,
 
                                   onPressed: list.items.isEmpty
                                       ? null
@@ -1005,8 +1515,10 @@ class ListCard extends StatelessWidget {
                                 ActionButton(
                                   icon: Icons.add_rounded,
                                   tooltip: 'Add item',
-                                  color: ink,
-                                  backgroundColor: softGrey,
+                                  color: colors.ink,
+
+                                  backgroundColor: colors.softGrey,
+
                                   onPressed: onAddItem,
                                 ),
                               ],
@@ -1016,16 +1528,13 @@ class ListCard extends StatelessWidget {
                   ],
                 ),
 
-                // KEEP ONLY THE HEADER SEPARATOR
                 const SizedBox(height: 14),
-
                 const Divider(),
-
                 const SizedBox(height: 8),
 
                 // EMPTY LIST
                 if (list.items.isEmpty)
-                  const SizedBox(
+                  SizedBox(
                     height: 150,
 
                     child: Center(
@@ -1035,16 +1544,16 @@ class ListCard extends StatelessWidget {
                         children: [
                           Icon(
                             Icons.assignment_outlined,
-                            color: Color(0xFFB4BBC5),
+                            color: colors.muted,
                             size: 30,
                           ),
 
-                          SizedBox(height: 8),
+                          const SizedBox(height: 8),
 
                           Text(
                             'No items yet',
 
-                            style: TextStyle(fontSize: 12, color: muted),
+                            style: TextStyle(fontSize: 12, color: colors.muted),
                           ),
                         ],
                       ),
@@ -1053,37 +1562,99 @@ class ListCard extends StatelessWidget {
 
                 // LIST ITEMS
                 // No bullets or horizontal separators.
-                for (final item in visibleItems)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 4,
-                      vertical: 8,
-                    ),
+                if (visibleItems.isNotEmpty)
+                  Stack(
+                    children: [
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
 
-                    child: SizedBox(
-                      width: double.infinity,
+                        children: [
+                          for (final item in visibleItems)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 4,
+                                vertical: 8,
+                              ),
 
-                      child: Text(
-                        item,
+                              child: SizedBox(
+                                width: double.infinity,
 
-                        maxLines: selected ? null : 1,
+                                child: Text(
+                                  item,
 
-                        overflow: selected
-                            ? TextOverflow.visible
-                            : TextOverflow.ellipsis,
+                                  maxLines: selected ? null : 1,
 
-                        style: const TextStyle(
-                          fontSize: 14,
-                          height: 1.4,
-                          color: ink,
-                        ),
+                                  overflow: selected
+                                      ? TextOverflow.visible
+                                      : TextOverflow.ellipsis,
+
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    height: 1.4,
+                                    color: colors.ink,
+                                  ),
+                                ),
+                              ),
+                            ),
+
+                          // BLURRED FIFTH ITEM PREVIEW
+                          if (!selected && hiddenItems > 0)
+                            ExcludeSemantics(
+                              child: SizedBox(
+                                height: 12,
+                                width: double.infinity,
+
+                                child: ClipRect(
+                                  child: OverflowBox(
+                                    alignment: Alignment.topLeft,
+
+                                    minHeight: 36,
+                                    maxHeight: 36,
+
+                                    child: Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        4,
+                                        2,
+                                        4,
+                                        0,
+                                      ),
+
+                                      child: Text(
+                                        list.items[previewItemCount],
+
+                                        maxLines: 1,
+
+                                        overflow: TextOverflow.ellipsis,
+
+                                        style: TextStyle(
+                                          fontSize: 14,
+                                          color: colors.muted,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
-                    ),
+
+                      // PROGRESSIVE CARD BLUR
+                      if (!selected && hiddenItems > 0)
+                        Positioned(
+                          left: 0,
+                          right: 0,
+                          bottom: 0,
+                          height: cardFadeHeight,
+
+                          child: ProgressiveFade(color: colors.card),
+                        ),
+                    ],
                   ),
 
                 // HIDDEN ITEMS INDICATOR
                 if (!selected && hiddenItems > 0) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 2),
 
                   Center(
                     child: Container(
@@ -1093,7 +1664,7 @@ class ListCard extends StatelessWidget {
                       ),
 
                       decoration: BoxDecoration(
-                        color: softGrey,
+                        color: colors.softGrey,
 
                         borderRadius: BorderRadius.circular(20),
                       ),
@@ -1106,19 +1677,19 @@ class ListCard extends StatelessWidget {
                             '+ $hiddenItems more '
                             '${hiddenItems == 1 ? 'item' : 'items'}',
 
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
-                              color: muted,
+                              color: colors.muted,
                             ),
                           ),
 
                           const SizedBox(width: 4),
 
-                          const Icon(
+                          Icon(
                             Icons.keyboard_arrow_down_rounded,
                             size: 16,
-                            color: muted,
+                            color: colors.muted,
                           ),
                         ],
                       ),

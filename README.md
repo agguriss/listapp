@@ -1,3 +1,1 @@
-# my_list_app
-
-A new Flutter project.
+A list app to host my beer collection.
