@@ -44,11 +44,21 @@ class _SettingsPageState extends State<SettingsPage> {
                 ]),
                 const Divider(),
                 Expanded(child: ListView(padding: const EdgeInsets.only(right: 8), children: [
-                  Text('indev · 2026-12-13', style: TextStyle(color: colors.muted)),
+                  Text(kIsWeb ? 'w-1.0-beta · 2026-12-13' : '1.0-beta · 2026-12-13', style: TextStyle(color: colors.muted)),
                   const SizedBox(height: 12),
                   Text(tr(context, 'Latest changes'), style: TextStyle(fontWeight: FontWeight.w600, color: colors.ink)),
                   const SizedBox(height: 8),
-                  for (final note in [tr(context, 'Bottom fade in Settings.'), tr(context, 'English and Greek interface.'), tr(context, 'Swipe right to return from Settings.'), tr(context, 'Patch notes available offline.')])
+                  for (final note in [
+                    tr(context, 'Optional descriptions for lists and items.'),
+                    tr(context, 'Edit and delete items with a long press.'),
+                    tr(context, 'Search list names, item titles and descriptions.'),
+                    tr(context, 'Local storage and JSON backup export.'),
+                    tr(context, 'Installable web app with offline startup.'),
+                    tr(context, 'English and Greek interface.'),
+                    tr(context, 'Light and dark themes.'),
+                    tr(context, 'Swipe right to return from Settings.'),
+                    tr(context, 'Patch notes available offline.'),
+                  ])
                     Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('• ${tr(context, note)}', style: TextStyle(color: colors.ink))),
                 ])),
               ]),
@@ -376,7 +386,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       style: TextStyle(fontSize: 14, color: colors.ink),
                     ),
                     trailing: Text(
-                      'indev',
+                      kIsWeb ? 'w-1.0-beta' : '1.0-beta',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,

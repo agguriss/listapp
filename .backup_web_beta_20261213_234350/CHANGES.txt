@@ -1,0 +1,10 @@
+CHANGES
+
+- Reused the existing optional description field for individual items.
+- Added optional list descriptions to the MyList model and JSON serialization.
+- Added a create/edit list dialog with title and multiline description.
+- Displayed list descriptions below the list title.
+- Included list descriptions in default list search.
+- Added Greek translations for the new UI labels.
+- Added compatibility defaults and JSON tests for older saved data.
+- Preserved existing item description behavior and unrelated animations.

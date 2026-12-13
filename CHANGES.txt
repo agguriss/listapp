@@ -1,3 +1,14 @@
+PHIL'S LISTS — 1.0-beta (2026-12-13)
+Web display version: w-1.0-beta
+Other platforms: 1.0-beta
+
+- Optional descriptions for lists and individual items.
+- Edit and delete items by long-pressing an item.
+- Search list names, item titles and descriptions.
+- Local Sembast storage and JSON backup export.
+- Installable web app with offline application-shell caching.
+- English and Greek interface, with light and dark themes.
+- Swipe-right navigation from Settings and in-app patch notes.
 CHANGES
 
 - Reused the existing optional description field for individual items.
