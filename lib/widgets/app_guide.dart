@@ -12,7 +12,7 @@ class AppGuide extends StatelessWidget {
 
       children: [
         Text(
-          'App Guide',
+          tr(context, 'App Guide'),
 
           style: TextStyle(
             fontSize: 20,
@@ -50,13 +50,11 @@ class AppGuide extends StatelessWidget {
             children: [
               // LIST MANAGEMENT
 
-              const GuideEntry(
+              GuideEntry(
                 icon: Icons.format_list_bulleted_rounded,
-                title: 'Managing lists',
+                title: tr(context, 'Managing lists'),
                 description:
-                    'Press + to create a list. Select a list '
-                    'to expand it, rename it, add items or '
-                    'delete it. Press outside to collapse it.',
+                    tr(context, 'Press + to create a list. Select a list to expand it, rename it, add items or delete it. Press outside to collapse it.'),
               ),
 
               const SizedBox(height: 14),
@@ -64,13 +62,11 @@ class AppGuide extends StatelessWidget {
               const SizedBox(height: 14),
 
               // ITEM MANAGEMENT
-              const GuideEntry(
+              GuideEntry(
                 icon: Icons.touch_app_outlined,
-                title: 'Managing items',
+                title: tr(context, 'Managing items'),
                 description:
-                    'Add items using the + inside a selected '
-                    'list. Press and hold an item to edit '
-                    'or delete it.',
+                    tr(context, 'Add items using the + inside a selected list. Press and hold an item to edit or delete it.'),
               ),
 
               const SizedBox(height: 14),
@@ -78,13 +74,11 @@ class AppGuide extends StatelessWidget {
               const SizedBox(height: 14),
 
               // SEARCH
-              const GuideEntry(
+              GuideEntry(
                 icon: Icons.search_rounded,
-                title: 'Searching',
+                title: tr(context, 'Searching'),
                 description:
-                    'Press the search button to find lists '
-                    'by name. Use the commands below to '
-                    'search their contents.',
+                    tr(context, 'Press the search button to find lists by name. Use the commands below to search their contents.'),
               ),
 
               const SizedBox(height: 12),
@@ -107,7 +101,7 @@ class AppGuide extends StatelessWidget {
                     buildCommand(
                       context,
                       command: 'item:',
-                      description: 'Search item titles',
+                      description: tr(context, 'Search item titles'),
                       example: 'item:milk',
                     ),
 
@@ -118,7 +112,7 @@ class AppGuide extends StatelessWidget {
                     buildCommand(
                       context,
                       command: 'desc:',
-                      description: 'Search descriptions',
+                      description: tr(context, 'Search descriptions'),
                       example: 'desc:500 grams',
                     ),
                   ],
@@ -128,9 +122,7 @@ class AppGuide extends StatelessWidget {
               const SizedBox(height: 10),
 
               Text(
-                'Matching lists expand automatically and '
-                'matching items are highlighted. Press '
-                'outside the search field to close it.',
+                tr(context, 'Matching lists expand automatically and matching items are highlighted. Press outside the search field to close it.'),
 
                 style: TextStyle(
                   fontSize: 11,
@@ -188,7 +180,7 @@ class AppGuide extends StatelessWidget {
         const SizedBox(height: 4),
 
         Text(
-          'Example: $example',
+          greek(context) ? 'Παράδειγμα: $example' : 'Example: $example',
 
           style: TextStyle(fontSize: 11, color: colors.muted),
         ),

@@ -34,7 +34,7 @@ class EmptyState extends StatelessWidget {
             const SizedBox(height: 20),
 
             Text(
-              'No lists yet',
+              tr(context, 'No lists yet'),
 
               style: TextStyle(
                 fontSize: 20,
@@ -46,7 +46,7 @@ class EmptyState extends StatelessWidget {
             const SizedBox(height: 8),
 
             Text(
-              'Press + below to create your first list.',
+              tr(context, 'Press + below to create your first list.'),
               textAlign: TextAlign.center,
 
               style: TextStyle(fontSize: 13, color: colors.muted),
@@ -75,15 +75,15 @@ class SearchEmptyState extends StatelessWidget {
 
     switch (mode) {
       case SearchMode.list:
-        title = 'No lists found';
+        title = tr(context, 'No lists found');
         break;
 
       case SearchMode.item:
-        title = 'No items found';
+        title = tr(context, 'No items found');
         break;
 
       case SearchMode.description:
-        title = 'No descriptions found';
+        title = tr(context, 'No descriptions found');
         break;
     }
 
@@ -127,7 +127,7 @@ class SearchEmptyState extends StatelessWidget {
             const SizedBox(height: 8),
 
             Text(
-              'Try a different search.',
+              tr(context, 'Try a different search.'),
               textAlign: TextAlign.center,
 
               style: TextStyle(fontSize: 13, color: colors.muted),

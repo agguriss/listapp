@@ -18,6 +18,7 @@ BackupExport createBackup(LocalRepository repository, {DateTime? now}) {
     'schema': 1,
     'exportedAt': time.toUtc().toIso8601String(),
     'theme': repository.themeName,
+    'language': repository.languageName,
     'lists': repository.lists.map((list) => list.toJson()).toList(),
   };
   final json = const JsonEncoder.withIndent('  ').convert(data);

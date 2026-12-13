@@ -2,12 +2,18 @@ part of '../main.dart';
 
 class HomePage extends StatefulWidget {
   final ValueNotifier<ThemeMode> themeMode;
+  final ValueNotifier<String> language;
 
   final LocalRepository repository;
   final VoidCallback onDataChanged;
 
-  const HomePage({super.key, required this.themeMode,
-    required this.repository, required this.onDataChanged});
+  const HomePage({
+    super.key,
+    required this.themeMode,
+    required this.language,
+    required this.repository,
+    required this.onDataChanged,
+  });
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -119,7 +125,11 @@ class _HomePageState extends State<HomePage> {
 
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (context) => SettingsPage(themeMode: widget.themeMode, repository: widget.repository),
+        builder: (context) => SettingsPage(
+          themeMode: widget.themeMode,
+          language: widget.language,
+          repository: widget.repository,
+        ),
       ),
     );
   }
@@ -349,7 +359,11 @@ class _HomePageState extends State<HomePage> {
           Navigator.pop(
             dialogContext,
 
-            ListItem(id: item?.id, title: title.trim(), description: description.trim()),
+            ListItem(
+              id: item?.id,
+              title: title.trim(),
+              description: description.trim(),
+            ),
           );
         }
 
@@ -855,10 +869,7 @@ class _HomePageState extends State<HomePage> {
                         Text(
                           'Keep everything organized.',
 
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: colors.muted,
-                          ),
+                          style: TextStyle(fontSize: 12, color: colors.muted),
                         ),
                       ],
                     ),
@@ -882,12 +893,10 @@ class _HomePageState extends State<HomePage> {
             ),
 
             // MY LISTS HEADER AND SEARCH
-
             buildListsHeader(visibleLists, search),
             StorageErrorBanner(repository: widget.repository),
 
             // SCROLLABLE LIST AREA
-
             Expanded(
               child: Stack(
                 children: [
@@ -905,7 +914,9 @@ class _HomePageState extends State<HomePage> {
                                           ),
                                           child: lists.isEmpty
                                               ? const EmptyState()
-                                              : SearchEmptyState(mode: search.mode),
+                                              : SearchEmptyState(
+                                                  mode: search.mode,
+                                                ),
                                         ),
                                       );
                                     },
@@ -920,65 +931,60 @@ class _HomePageState extends State<HomePage> {
                             interactive: true,
 
                             child: ListView.builder(
-                              controller: _scrollController,
+                                controller: _scrollController,
 
-                              padding: const EdgeInsets.fromLTRB(
-                                18, 8, 18, bottomFadeHeight + 16,
-                              ),
+                                padding: const EdgeInsets.fromLTRB(
+                                  18,
+                                  8,
+                                  18,
+                                  homeListBottomPadding,
+                                ),
 
-                              itemCount: visibleLists.length,
+                                itemCount: visibleLists.length,
 
-                              // Preserve card identity when filtering.
-                              findChildIndexCallback: (key) {
-                                if (key is ValueKey<String>) {
-                                  final index = visibleLists.indexWhere(
-                                    (list) => list.id == key.value,
-                                  );
-                                  return index == -1 ? null : index;
-                                }
-                                return null;
-                              },
+                                // Preserve card identity when filtering.
+                                findChildIndexCallback: (key) {
+                                  if (key is ValueKey<String>) {
+                                    final index = visibleLists.indexWhere(
+                                      (list) => list.id == key.value,
+                                    );
+                                    return index == -1 ? null : index;
+                                  }
+                                  return null;
+                                },
 
-                              itemBuilder: (context, index) {
-                                final list = visibleLists[index];
+                                itemBuilder: (context, index) {
+                                  final list = visibleLists[index];
 
-                                return Padding(
-                                  key: ValueKey<String>(list.id),
-                                  padding: const EdgeInsets.only(bottom: 16),
+                                  return Padding(
+                                    key: ValueKey<String>(list.id),
+                                    padding: const EdgeInsets.only(bottom: 16),
 
-                                  child: TapRegion(
-                                    groupId: _selectionGroup,
+                                    child: TapRegion(
+                                      groupId: _selectionGroup,
 
-                                    child: ListCard(
-                                      list: list,
-                                      selected: _selectedListId == list.id,
-                                      search: search,
-                                      onSelect: () => selectList(list),
-                                      onRename: () => renameList(list),
-                                      onAddItem: () => addItem(list),
-                                      onDeleteList: () => deleteList(list),
-                                      onEditItem: (index) => editItem(list, index),
-                                      onRemoveItem: (index) => removeItem(list, index),
+                                      child: ListCard(
+                                        list: list,
+                                        selected: _selectedListId == list.id,
+                                        search: search,
+                                        onSelect: () => selectList(list),
+                                        onRename: () => renameList(list),
+                                        onAddItem: () => addItem(list),
+                                        onDeleteList: () => deleteList(list),
+                                        onEditItem: (index) =>
+                                            editItem(list, index),
+                                        onRemoveItem: (index) =>
+                                            removeItem(list, index),
+                                      ),
                                     ),
-                                  ),
-                                );
-                              },
-                            ),
+                                  );
+                                },
+                              ),
+                            
                           ),
                   ),
 
-                  // BOTTOM GRADIENT AND BLUR
-
-                  const Positioned(
-                    left: 0,
-                    right: 0,
-                    bottom: 0,
-                    height: bottomFadeHeight,
-                    child: BottomBlur(),
-                  ),
-
                   // FLOATING ADD LIST BUTTON
-
                   Positioned(
                     right: 20,
                     bottom: bottomToolbarMargin,

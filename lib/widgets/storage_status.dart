@@ -30,9 +30,9 @@ class StorageStatusCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       switch (status) {
-                        SaveStatus.saved => 'Saved on this device',
-                        SaveStatus.saving => 'Saving changes…',
-                        SaveStatus.failed => 'Changes not saved',
+                        SaveStatus.saved => tr(context, 'Saved on this device'),
+                        SaveStatus.saving => tr(context, 'Saving changes…'),
+                        SaveStatus.failed => tr(context, 'Changes not saved'),
                       },
                       style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
                           color: failed ? colors.danger : colors.ink),
@@ -43,17 +43,22 @@ class StorageStatusCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 failed
-                    ? 'Keep the app open and retry to protect your latest edits.'
-                    : 'Lists, items and appearance are stored locally. Cloud sync is not connected yet.',
+                    ? tr(context, 'Keep the app open and retry to protect your latest edits.')
+                    : tr(context, 'Lists, items and appearance are stored locally. Cloud sync is not connected yet.'),
                 style: TextStyle(fontSize: 12, height: 1.4, color: colors.muted),
               ),
               if (failed)
-                TextButton(onPressed: () { repository.retry(); }, child: const Text('Retry save')),
+                TextButton(onPressed: () { repository.retry(); }, child: Text(tr(context, 'Retry save'))),
               if (footer != null) ...[
                 const SizedBox(height: 8),
                 Divider(height: 1, thickness: 1, color: colors.border),
                 const SizedBox(height: 4),
-                footer!,
+                Material(
+                  type: MaterialType.transparency,
+                  borderRadius: BorderRadius.circular(12),
+                  clipBehavior: Clip.antiAlias,
+                  child: footer!,
+                ),
               ],
             ],
           ),
@@ -83,9 +88,9 @@ class StorageErrorBanner extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               child: Row(
                 children: [
-                  Expanded(child: Text('Changes not saved',
+                  Expanded(child: Text(tr(context, 'Changes not saved'),
                     style: TextStyle(color: colors.danger, fontSize: 12))),
-                  TextButton(onPressed: () { repository.retry(); }, child: const Text('Retry')),
+                  TextButton(onPressed: () { repository.retry(); }, child: Text(tr(context, 'Retry'))),
                 ],
               ),
             ),

@@ -6,10 +6,8 @@ const Size windowSize = Size(400, 750);
 
 const int previewItemCount = 4;
 
-const double bottomFadeHeight = 160;
+const double homeListBottomPadding = 90;
 const double bottomToolbarMargin = 24;
-const double blurStrength = 4;
-const double cardFadeHeight = 38;
 
 const animationDuration = Duration(milliseconds: 220);
 const listFocusDuration = Duration(milliseconds: 350);
@@ -31,7 +29,7 @@ const int maxItemDescriptionLength = 45;
 
 // SEARCH SETTINGS
 
-const double searchWidth = 170;
+const double searchWidth = 200;
 double get searchHeight => 40.0 * buttonScale;
 
 const List<String> reservedPrefixes = ['item:', 'desc:'];
@@ -46,7 +44,7 @@ const double mobileButtonScale = 1.20;
 
 bool get isMobile =>
     (defaultTargetPlatform == TargetPlatform.android ||
-        defaultTargetPlatform == TargetPlatform.iOS);
+    defaultTargetPlatform == TargetPlatform.iOS);
 
 double get buttonScale => isMobile ? mobileButtonScale : 1.0;
 

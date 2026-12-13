@@ -1,0 +1,11 @@
+Phil's Lists - Settings upgrade (tasks 8, 9, 15, 16, 17)
+
+Back up your current project source before extraction. Extract into D:\listapp.
+Run flutter pub add flutter_localizations --sdk=flutter
+Run flutter analyze and flutter test test/language_preference_test.dart --reporter expanded.
+Run flutter run -d chrome --web-port=8080, then build_pwa.ps1 and upload build/web to the existing Cloudflare address.
+
+Based on Phase 1 plus Backup and Storage UI upgrades. The home_page.dart retains a 16px search input. Existing constants.dart, web files, pubspec, native platform files, and PWA scripts are untouched. If you have other manual edits to replaced files, merge them first.
+Language is stored as an optional schema-1 field, defaulting to system for existing data. User list text and search prefixes are not translated. Existing backup export retained, with optional language field.
+Swipe right triggers a sliding return after a horizontal gesture, not a fully interactive drag transition. Bottom fade reuses existing BottomBlur (gradient-only on web). Patch notes popup targets half screen height.
+Flutter SDK unavailable here: compile and device test are required.

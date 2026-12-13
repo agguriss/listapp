@@ -19,6 +19,7 @@ class LocalRepository {
   final Database _db;
   final List<MyList> lists;
   String themeName;
+  String languageName = 'system';
   final ValueNotifier<SaveStatus> status = ValueNotifier(SaveStatus.saved);
 
   Future<void> _tail = Future<void>.value();
@@ -60,7 +61,9 @@ class LocalRepository {
         }
       }
     }
-    return LocalRepository._(db, lists, theme);
+    return LocalRepository._(db, lists, theme)
+      ..languageName = const ['system', 'en', 'el'].contains(decoded['language'])
+          ? decoded['language'] as String : 'system';
   }
 
   /// Save failures are surfaced in the UI and can be retried. They do not
@@ -70,6 +73,7 @@ class LocalRepository {
     final snapshot = jsonEncode({
       'schema': 1,
       'theme': this.themeName,
+      'language': languageName,
       'lists': lists.map((list) => list.toJson()).toList(),
     });
     final revision = ++_revision;

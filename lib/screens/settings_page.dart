@@ -2,10 +2,11 @@ part of '../main.dart';
 
 class SettingsPage extends StatefulWidget {
   final ValueNotifier<ThemeMode> themeMode;
+  final ValueNotifier<String> language;
 
   final LocalRepository repository;
 
-  const SettingsPage({super.key, required this.themeMode, required this.repository});
+  const SettingsPage({super.key, required this.themeMode, required this.language, required this.repository});
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -17,6 +18,46 @@ class _SettingsPageState extends State<SettingsPage> {
       : ScrollController();
 
   bool _exporting = false;
+  double _swipeDistance = 0;
+
+  Future<void> _showPatchNotes() async {
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierColor: Colors.black54,
+      builder: (context) {
+        final colors = AppColors.of(context);
+        final size = MediaQuery.sizeOf(context);
+        return Dialog(
+          backgroundColor: colors.card,
+          insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+          child: SizedBox(
+            width: size.width * 0.90 > 460 ? 460 : size.width * 0.90,
+            height: size.height * 0.50,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 12, 20),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Row(children: [
+                  Expanded(child: Text(tr(context, 'Patch notes'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: colors.ink))),
+                  IconButton(tooltip: tr(context, 'Close'), onPressed: () => Navigator.pop(context), icon: const Icon(Icons.close_rounded)),
+                ]),
+                const Divider(),
+                Expanded(child: ListView(padding: const EdgeInsets.only(right: 8), children: [
+                  Text('indev · 2026-12-13', style: TextStyle(color: colors.muted)),
+                  const SizedBox(height: 12),
+                  Text(tr(context, 'Latest changes'), style: TextStyle(fontWeight: FontWeight.w600, color: colors.ink)),
+                  const SizedBox(height: 8),
+                  for (final note in [tr(context, 'Bottom fade in Settings.'), tr(context, 'English and Greek interface.'), tr(context, 'Swipe right to return from Settings.'), tr(context, 'Patch notes available offline.')])
+                    Padding(padding: const EdgeInsets.only(bottom: 10), child: Text('• ${tr(context, note)}', style: TextStyle(color: colors.ink))),
+                ])),
+              ]),
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   Future<void> _downloadBackup() async {
     if (_exporting) return;
@@ -27,20 +68,20 @@ class _SettingsPageState extends State<SettingsPage> {
         fileName: backup.fileName,
         bytes: backup.bytes,
         mimeType: 'application/json',
-        dialogTitle: 'Save backup',
+        dialogTitle: tr(context, 'Save backup'),
       );
       if (!mounted) return;
       if (kIsWeb || result != null) {
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(kIsWeb
-              ? 'Backup download requested. Check Downloads or Files.'
-              : 'Backup saved.'),
+              ? tr(context, 'Backup download requested. Check Downloads or Files.')
+              : tr(context, 'Backup saved.')),
         ));
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-          content: Text('Could not export backup. Please try again.'),
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(tr(context, 'Could not export backup. Please try again.')),
         ));
       }
     } finally {
@@ -62,8 +103,8 @@ class _SettingsPageState extends State<SettingsPage> {
       backgroundColor: colors.background,
 
       appBar: AppBar(
-        title: const Text(
-          'Settings',
+        title: Text(
+          tr(context, 'Settings'),
 
           style: TextStyle(
             fontSize: 24,
@@ -73,7 +114,7 @@ class _SettingsPageState extends State<SettingsPage> {
         ),
 
         leading: IconButton(
-          tooltip: 'Back',
+          tooltip: tr(context, 'Back'),
           icon: Icon(Icons.arrow_back_rounded, size: 24 * buttonScale),
           onPressed: () => Navigator.pop(context),
         ),
@@ -89,14 +130,25 @@ class _SettingsPageState extends State<SettingsPage> {
       ),
 
       body: SafeArea(
-        child: ListView(
+        child: GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onHorizontalDragStart: isMobile ? (_) => _swipeDistance = 0 : null,
+          onHorizontalDragUpdate: isMobile ? (details) { _swipeDistance += details.delta.dx; } : null,
+          onHorizontalDragEnd: isMobile ? (details) {
+            if (_swipeDistance > 75 || (_swipeDistance > 25 && (details.primaryVelocity ?? 0) > 500)) {
+              Navigator.maybePop(context);
+            }
+            _swipeDistance = 0;
+          } : null,
+          child: Stack(children: [
+            ListView(
           controller: _scrollController,
           physics: isMobile ? const BouncingScrollPhysics() : null,
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 20),
 
           children: [
             Text(
-              'Appearance',
+              tr(context, 'Appearance'),
 
               style: TextStyle(
                 fontSize: 20,
@@ -139,7 +191,7 @@ class _SettingsPageState extends State<SettingsPage> {
                         const SizedBox(width: 12),
 
                         Text(
-                          'Theme',
+                          tr(context, 'Theme'),
 
                           style: TextStyle(
                             fontSize: 16,
@@ -160,8 +212,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       return Column(
                         children: [
                           ThemeOption(
-                            title: 'Light',
-                            subtitle: 'Always use light mode',
+                            title: tr(context, 'Light'),
+                            subtitle: tr(context, 'Always use light mode'),
                             icon: Icons.light_mode_outlined,
                             selected: mode == ThemeMode.light,
 
@@ -171,8 +223,8 @@ class _SettingsPageState extends State<SettingsPage> {
                           ),
 
                           ThemeOption(
-                            title: 'Dark',
-                            subtitle: 'Always use dark mode',
+                            title: tr(context, 'Dark'),
+                            subtitle: tr(context, 'Always use dark mode'),
                             icon: Icons.dark_mode_outlined,
                             selected: mode == ThemeMode.dark,
 
@@ -182,8 +234,8 @@ class _SettingsPageState extends State<SettingsPage> {
                           ),
 
                           ThemeOption(
-                            title: 'System',
-                            subtitle: 'Follow device settings',
+                            title: tr(context, 'System'),
+                            subtitle: tr(context, 'Follow device settings'),
                             icon: Icons.devices_outlined,
                             selected: mode == ThemeMode.system,
 
@@ -204,14 +256,36 @@ class _SettingsPageState extends State<SettingsPage> {
             const SizedBox(height: 14),
 
             Text(
-              'Choose how $appName looks on your device.',
+              tr(context, 'Choose how Phil\'s Lists looks on your device.'),
 
               style: TextStyle(color: colors.muted, fontSize: 12),
             ),
             const SizedBox(height: 28),
 
+            Text(tr(context, 'Language'), style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600, color: colors.ink)),
+            const SizedBox(height: 14),
+            Container(
+              decoration: BoxDecoration(color: colors.card, borderRadius: BorderRadius.circular(16), border: Border.all(color: colors.border)),
+              child: Material(
+                type: MaterialType.transparency,
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+                child: ValueListenableBuilder<String>(
+                valueListenable: widget.language,
+                builder: (context, value, _) => Column(children: [
+                  for (final option in const ['en', 'el', 'system'])
+                    ListTile(
+                      title: Text(option == 'en' ? 'English' : option == 'el' ? 'Ελληνικά' : tr(context, 'System default')),
+                      trailing: Icon(option == value ? Icons.check_circle_rounded : Icons.radio_button_unchecked_rounded, color: colors.ink),
+                      onTap: () => widget.language.value = option,
+                    ),
+                ]),
+                ),
+              ),
+            ),
+            const SizedBox(height: 28),
             Text(
-              'Storage',
+              tr(context, 'Storage'),
               style: TextStyle(fontSize: 20, fontWeight: FontWeight.w600,
                   letterSpacing: -0.5, color: colors.ink),
             ),
@@ -222,9 +296,9 @@ class _SettingsPageState extends State<SettingsPage> {
                 contentPadding: EdgeInsets.zero,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 leading: Icon(Icons.download_rounded, color: colors.ink),
-                title: Text('Download Backup',
+                title: Text(tr(context, 'Download Backup'),
                     style: TextStyle(color: colors.ink, fontWeight: FontWeight.w500)),
-                subtitle: Text('Save all lists and settings as JSON',
+                subtitle: Text(tr(context, 'Save all lists and settings as JSON'),
                     style: TextStyle(color: colors.muted, fontSize: 12)),
                 trailing: _exporting
                     ? const SizedBox(width: 20, height: 20,
@@ -241,7 +315,7 @@ class _SettingsPageState extends State<SettingsPage> {
             // APPLICATION INFORMATION
 
             Text(
-              'Info',
+              tr(context, 'Info'),
               style: TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w600,
@@ -265,7 +339,11 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ],
               ),
-              child: Column(
+              child: Material(
+                type: MaterialType.transparency,
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+                child: Column(
                 children: [
                   ListTile(
                     leading: Icon(
@@ -274,7 +352,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       size: 22 * buttonScale,
                     ),
                     title: Text(
-                      'Developer',
+                      tr(context, 'Developer'),
                       style: TextStyle(fontSize: 14, color: colors.ink),
                     ),
                     trailing: Text(
@@ -294,7 +372,7 @@ class _SettingsPageState extends State<SettingsPage> {
                       size: 22 * buttonScale,
                     ),
                     title: Text(
-                      'Version',
+                      tr(context, 'Version'),
                       style: TextStyle(fontSize: 14, color: colors.ink),
                     ),
                     trailing: Text(
@@ -306,10 +384,23 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                     ),
                   ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 10, bottom: 6),
+                      child: TextButton(
+                        onPressed: _showPatchNotes,
+                        child: Text(tr(context, 'See patch notes'), style: TextStyle(fontSize: 11, color: colors.muted)),
+                      ),
+                    ),
+                  ),
                 ],
+                ),
               ),
             ),
           ],
+        ),
+        ]),
         ),
       ),
     );

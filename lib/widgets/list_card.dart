@@ -251,7 +251,7 @@ class _ListCardState extends State<ListCard> {
 
                         ActionButton(
                           icon: Icons.edit_outlined,
-                          tooltip: 'Edit item',
+                          tooltip: tr(context, 'Edit item'),
 
                           color: colors.ink,
                           backgroundColor: colors.border,
@@ -268,7 +268,7 @@ class _ListCardState extends State<ListCard> {
                         // DELETE ITEM
                         ActionButton(
                           icon: Icons.close_rounded,
-                          tooltip: 'Remove item',
+                          tooltip: tr(context, 'Remove item'),
 
                           color: colors.danger,
                           backgroundColor: colors.dangerBackground,
@@ -352,8 +352,7 @@ class _ListCardState extends State<ListCard> {
               const SizedBox(height: 3),
 
               Text(
-                '${list.items.length} '
-                '${list.items.length == 1 ? 'item' : 'items'}',
+                greek(context) ? '${list.items.length} ${list.items.length == 1 ? 'στοιχείο' : 'στοιχεία'}' : '${list.items.length} ${list.items.length == 1 ? 'item' : 'items'}',
 
                 style: TextStyle(fontSize: 12, color: colors.muted),
               ),
@@ -399,7 +398,7 @@ class _ListCardState extends State<ListCard> {
 
               ActionButton(
                 icon: Icons.edit_outlined,
-                tooltip: 'Rename list',
+                tooltip: tr(context, 'Rename list'),
 
                 color: colors.ink,
                 backgroundColor: colors.softGrey,
@@ -412,7 +411,7 @@ class _ListCardState extends State<ListCard> {
               // 2. ADD ITEM
               ActionButton(
                 icon: Icons.add_rounded,
-                tooltip: 'Add item',
+                tooltip: tr(context, 'Add item'),
 
                 color: colors.ink,
                 backgroundColor: colors.softGrey,
@@ -425,7 +424,7 @@ class _ListCardState extends State<ListCard> {
               // 3. DELETE LIST
               ActionButton(
                 icon: Icons.close_rounded,
-                tooltip: 'Delete list',
+                tooltip: tr(context, 'Delete list'),
 
                 color: colors.danger,
                 backgroundColor: colors.dangerBackground,
@@ -459,7 +458,7 @@ class _ListCardState extends State<ListCard> {
             const SizedBox(height: 8),
 
             Text(
-              'No items yet',
+              tr(context, 'No items yet'),
 
               style: TextStyle(fontSize: 12, color: colors.muted),
             ),
@@ -534,8 +533,7 @@ class _ListCardState extends State<ListCard> {
 
             children: [
               Text(
-                '+ $hiddenCount more '
-                '${hiddenCount == 1 ? 'item' : 'items'}',
+                greek(context) ? '+ $hiddenCount ${hiddenCount == 1 ? 'ακόμη στοιχείο' : 'ακόμη στοιχεία'}' : '+ $hiddenCount more ${hiddenCount == 1 ? 'item' : 'items'}',
 
                 style: TextStyle(
                   fontSize: 12,
@@ -692,20 +690,6 @@ class _ListCardState extends State<ListCard> {
                           ],
                         ),
 
-                        // GRADUAL PREVIEW BLUR
-                        if (hasHiddenItems && previewProgress > 0)
-                          Positioned(
-                            left: 0,
-                            right: 0,
-                            bottom: 0,
-                            height: cardFadeHeight,
-
-                            child: Opacity(
-                              opacity: previewProgress,
-
-                              child: ProgressiveFade(color: colors.card),
-                            ),
-                          ),
                       ],
                     ),
 

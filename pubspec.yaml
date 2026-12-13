@@ -10,6 +10,8 @@ dependencies:
   file_picker: 13.6.1
   flutter:
     sdk: flutter
+  flutter_localizations:
+    sdk: flutter
   google_fonts: ^9.0.0
   material_ui: ^1.1.0
   path: ^1.9.1
@@ -29,19 +31,24 @@ flutter:
   uses-material-design: true
 
   fonts:
-    - family: Montserrat
+    - family: JetBrainsMono
       fonts:
-        - asset: assets/fonts/Montserrat/static/Montserrat-Regular.ttf
+        - asset: assets/fonts/JetBrains_Mono/static/JetBrainsMono-Thin.ttf
+          weight: 100
+        - asset: assets/fonts/JetBrains_Mono/static/JetBrainsMono-ExtraLight.ttf
+          weight: 200
+        - asset: assets/fonts/JetBrains_Mono/static/JetBrainsMono-Light.ttf
+          weight: 300
+        - asset: assets/fonts/JetBrains_Mono/static/JetBrainsMono-Regular.ttf
           weight: 400
-
-        - asset: assets/fonts/Montserrat/static/Montserrat-Medium.ttf
+        - asset: assets/fonts/JetBrains_Mono/static/JetBrainsMono-Medium.ttf
           weight: 500
-
-        - asset: assets/fonts/Montserrat/static/Montserrat-SemiBold.ttf
+        - asset: assets/fonts/JetBrains_Mono/static/JetBrainsMono-SemiBold.ttf
           weight: 600
-
-        - asset: assets/fonts/Montserrat/static/Montserrat-Bold.ttf
+        - asset: assets/fonts/JetBrains_Mono/static/JetBrainsMono-Bold.ttf
           weight: 700
+        - asset: assets/fonts/JetBrains_Mono/static/JetBrainsMono-ExtraBold.ttf
+          weight: 800
 
 hooks:
   user_defines:

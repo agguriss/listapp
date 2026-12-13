@@ -15,7 +15,8 @@ class _StorageBootstrapState extends State<StorageBootstrap> {
     return FutureBuilder<LocalRepository>(
       future: _opening,
       builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.done && snapshot.hasData) {
+        if (snapshot.connectionState == ConnectionState.done &&
+            snapshot.hasData) {
           return MyListApp(repository: snapshot.data!);
         }
         return MaterialApp(
@@ -23,22 +24,57 @@ class _StorageBootstrapState extends State<StorageBootstrap> {
           debugShowCheckedModeBanner: false,
           theme: createTheme(false),
           darkTheme: createTheme(true),
+          supportedLocales: const [Locale('en'), Locale('el')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           home: Scaffold(
             body: SafeArea(
               child: Center(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
-                  child: snapshot.connectionState == ConnectionState.done && snapshot.hasError
+                  child:
+                      snapshot.connectionState == ConnectionState.done &&
+                          snapshot.hasError
                       ? Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            const Text('Unable to open saved data.', textAlign: TextAlign.center),
+                            Text(
+                              WidgetsBinding
+                                          .instance
+                                          .platformDispatcher
+                                          .locale
+                                          .languageCode ==
+                                      'el'
+                                  ? 'Αδυναμία ανοίγματος αποθηκευμένων δεδομένων.'
+                                  : 'Unable to open saved data.',
+                              textAlign: TextAlign.center,
+                            ),
                             const SizedBox(height: 8),
-                            const Text('No new data will be written until storage opens successfully.', textAlign: TextAlign.center),
+                            Text(
+                              WidgetsBinding
+                                          .instance
+                                          .platformDispatcher
+                                          .locale
+                                          .languageCode ==
+                                      'el'
+                                  ? 'Δεν θα εγγραφούν νέα δεδομένα μέχρι να ανοίξει η αποθήκευση.'
+                                  : 'No new data will be written until storage opens successfully.',
+                              textAlign: TextAlign.center,
+                            ),
                             const SizedBox(height: 16),
                             FilledButton(
-                              onPressed: () => setState(() { _opening = LocalRepository.open(); }),
-                              child: const Text('Retry'),
+                              onPressed: () => setState(() {
+                                _opening = LocalRepository.open();
+                              }),
+                              child: Text(
+                                WidgetsBinding
+                                            .instance
+                                            .platformDispatcher
+                                            .locale
+                                            .languageCode ==
+                                        'el'
+                                    ? 'Δοκιμή ξανά'
+                                    : 'Retry',
+                              ),
                             ),
                           ],
                         )
@@ -65,6 +101,13 @@ class MyListApp extends StatefulWidget {
 class _MyListAppState extends State<MyListApp>
     with SingleTickerProviderStateMixin {
   late final ValueNotifier<ThemeMode> _themeMode;
+  late final ValueNotifier<String> _language;
+
+  void _saveLanguage() {
+    widget.repository.languageName = _language.value;
+    _saveData();
+    if (mounted) setState(() {});
+  }
 
   void _saveData() {
     unawaited(widget.repository.save(themeName: _themeMode.value.name));
@@ -75,11 +118,15 @@ class _MyListAppState extends State<MyListApp>
   @override
   void initState() {
     super.initState();
-    _themeMode = ValueNotifier(ThemeMode.values.firstWhere(
-      (mode) => mode.name == widget.repository.themeName,
-      orElse: () => ThemeMode.system,
-    ));
+    _themeMode = ValueNotifier(
+      ThemeMode.values.firstWhere(
+        (mode) => mode.name == widget.repository.themeName,
+        orElse: () => ThemeMode.system,
+      ),
+    );
     _themeMode.addListener(_saveData);
+    _language = ValueNotifier(widget.repository.languageName);
+    _language.addListener(_saveLanguage);
 
     _splashController = AnimationController(
       vsync: this,
@@ -98,6 +145,8 @@ class _MyListAppState extends State<MyListApp>
     _splashController.dispose();
     _themeMode.removeListener(_saveData);
     _themeMode.dispose();
+    _language.removeListener(_saveLanguage);
+    _language.dispose();
     super.dispose();
   }
 
@@ -112,6 +161,9 @@ class _MyListAppState extends State<MyListApp>
           debugShowCheckedModeBanner: false,
 
           themeMode: mode,
+          locale: _language.value == 'system' ? null : Locale(_language.value),
+          supportedLocales: const [Locale('en'), Locale('el')],
+          localizationsDelegates: GlobalMaterialLocalizations.delegates,
           theme: createTheme(false),
           darkTheme: createTheme(true),
 
@@ -124,6 +176,7 @@ class _MyListAppState extends State<MyListApp>
 
           home: HomePage(
             themeMode: _themeMode,
+            language: _language,
             repository: widget.repository,
             onDataChanged: _saveData,
           ),
