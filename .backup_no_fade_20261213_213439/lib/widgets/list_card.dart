@@ -56,7 +56,10 @@ class _ListCardState extends State<ListCard> {
       return;
     }
 
-    widget.onSelect();
+    // Select parent list first.
+    if (!widget.selected) {
+      widget.onSelect();
+    }
 
     setState(() {
       _selectedItem = widget.list.items[index];
