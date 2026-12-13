@@ -59,7 +59,7 @@ class AppColors {
     dangerBackground: Color(0xFF43272B),
     scrollbar: Color(0xFF555C66),
     selectedBorder: Color(0xFF828C99),
-    shadow: Color(0x00000000),
+    shadow: Color(0x40000000),
     searchHighlight: Color(0xFF493C23),
   );
 

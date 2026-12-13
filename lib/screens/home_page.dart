@@ -141,25 +141,29 @@ class _HomePageState extends State<HomePage> {
   Future<void> addList() async {
     _searchFocusNode.unfocus();
 
-    final name = await showInputDialog(
+    final result = await showInputDialog(
       title: 'New list',
       hint: 'Enter list name',
       action: 'Create',
     );
 
-    if (!mounted || name == null) return;
+    if (!mounted || result == null) return;
+
+    final name = result['title'] ?? '';
+    final description = result['description'] ?? '';
 
     if (validateListName(name) != null) return;
 
     _searchController.clear();
 
     setState(() {
-      lists.add(MyList(title: name.trim()));
+      lists.add(MyList(title: name.trim(), description: description.trim()));
 
       _selectedListId = null;
       _searchQuery = '';
       _searchVisible = false;
     });
+
     widget.onDataChanged();
   }
 
@@ -187,66 +191,87 @@ class _HomePageState extends State<HomePage> {
   // RENAME DIALOG
   // ═════════════════════════════════════
 
-  Future<String?> showInputDialog({
+  Future<Map<String, String>?> showInputDialog({
     required String title,
     required String hint,
     required String action,
     String initialValue = '',
+    String initialDescription = '',
   }) {
     final formKey = GlobalKey<FormState>();
 
     String value = initialValue;
+    String description = initialDescription;
 
-    return showDialog<String>(
+    return showDialog<Map<String, String>>(
       context: context,
-
       builder: (dialogContext) {
         void submit() {
           if (formKey.currentState?.validate() != true) {
             return;
           }
 
-          Navigator.pop(dialogContext, value.trim());
+          Navigator.pop(dialogContext, {
+            'title': value.trim(),
+            'description': description.trim(),
+          });
         }
 
         return AlertDialog(
           title: Text(title),
-
+          scrollable: true,
           content: Form(
             key: formKey,
-
-            child: TextFormField(
-              initialValue: initialValue,
-              autofocus: true,
-              maxLines: 1,
-
-              textInputAction: TextInputAction.done,
-
-              inputFormatters: [
-                FilteringTextInputFormatter.singleLineFormatter,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  initialValue: initialValue,
+                  autofocus: true,
+                  maxLines: 1,
+                  textInputAction: TextInputAction.next,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.singleLineFormatter,
+                  ],
+                  decoration: InputDecoration(hintText: hint, errorMaxLines: 3),
+                  onChanged: (text) {
+                    value = text;
+                  },
+                  validator: validateListName,
+                ),
+                const SizedBox(height: 16),
+                TextFormField(
+                  initialValue: initialDescription,
+                  minLines: 2,
+                  maxLines: 3,
+                  maxLength: 120,
+                  maxLengthEnforcement: MaxLengthEnforcement.enforced,
+                  textCapitalization: TextCapitalization.sentences,
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(
+                    labelText: greek(dialogContext)
+                        ? 'Περιγραφή (προαιρετικό)'
+                        : 'Description (optional)',
+                    hintText: greek(dialogContext)
+                        ? 'Προσθέστε μια περιγραφή'
+                        : 'Add a description',
+                    alignLabelWithHint: true,
+                  ),
+                  onChanged: (text) {
+                    description = text;
+                  },
+                  onFieldSubmitted: (_) => submit(),
+                ),
               ],
-
-              decoration: InputDecoration(hintText: hint, errorMaxLines: 3),
-
-              onChanged: (text) {
-                value = text;
-              },
-
-              validator: validateListName,
-
-              onFieldSubmitted: (_) => submit(),
             ),
           ),
-
           actions: [
             TextButton(
               onPressed: () {
                 Navigator.pop(dialogContext);
               },
-
-              child: const Text('Cancel'),
+              child: Text(greek(dialogContext) ? 'Ακύρωση' : 'Cancel'),
             ),
-
             FilledButton(onPressed: submit, child: Text(action)),
           ],
         );
@@ -258,26 +283,31 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> renameList(MyList list) async {
     final result = await showInputDialog(
-      title: 'Rename list',
+      title: 'Edit list',
       hint: 'Enter list name',
       action: 'Save',
       initialValue: list.title,
+      initialDescription: list.description,
     );
 
-    if (!mounted ||
-        result == null ||
-        validateListName(result) != null ||
-        !lists.contains(list)) {
+    if (!mounted || result == null || !lists.contains(list)) {
       return;
     }
 
+    final name = result['title'] ?? '';
+    final description = result['description'] ?? '';
+
+    if (validateListName(name) != null) return;
+
     setState(() {
-      list.title = result;
+      list.title = name.trim();
+      list.description = description.trim();
 
       if (!currentSearch.matchesList(list)) {
         _selectedListId = null;
       }
     });
+
     widget.onDataChanged();
   }
 
@@ -931,56 +961,55 @@ class _HomePageState extends State<HomePage> {
                             interactive: true,
 
                             child: ListView.builder(
-                                controller: _scrollController,
+                              controller: _scrollController,
 
-                                padding: const EdgeInsets.fromLTRB(
-                                  18,
-                                  8,
-                                  18,
-                                  homeListBottomPadding,
-                                ),
-
-                                itemCount: visibleLists.length,
-
-                                // Preserve card identity when filtering.
-                                findChildIndexCallback: (key) {
-                                  if (key is ValueKey<String>) {
-                                    final index = visibleLists.indexWhere(
-                                      (list) => list.id == key.value,
-                                    );
-                                    return index == -1 ? null : index;
-                                  }
-                                  return null;
-                                },
-
-                                itemBuilder: (context, index) {
-                                  final list = visibleLists[index];
-
-                                  return Padding(
-                                    key: ValueKey<String>(list.id),
-                                    padding: const EdgeInsets.only(bottom: 16),
-
-                                    child: TapRegion(
-                                      groupId: _selectionGroup,
-
-                                      child: ListCard(
-                                        list: list,
-                                        selected: _selectedListId == list.id,
-                                        search: search,
-                                        onSelect: () => selectList(list),
-                                        onRename: () => renameList(list),
-                                        onAddItem: () => addItem(list),
-                                        onDeleteList: () => deleteList(list),
-                                        onEditItem: (index) =>
-                                            editItem(list, index),
-                                        onRemoveItem: (index) =>
-                                            removeItem(list, index),
-                                      ),
-                                    ),
-                                  );
-                                },
+                              padding: const EdgeInsets.fromLTRB(
+                                18,
+                                8,
+                                18,
+                                homeListBottomPadding,
                               ),
-                            
+
+                              itemCount: visibleLists.length,
+
+                              // Preserve card identity when filtering.
+                              findChildIndexCallback: (key) {
+                                if (key is ValueKey<String>) {
+                                  final index = visibleLists.indexWhere(
+                                    (list) => list.id == key.value,
+                                  );
+                                  return index == -1 ? null : index;
+                                }
+                                return null;
+                              },
+
+                              itemBuilder: (context, index) {
+                                final list = visibleLists[index];
+
+                                return Padding(
+                                  key: ValueKey<String>(list.id),
+                                  padding: const EdgeInsets.only(bottom: 16),
+
+                                  child: TapRegion(
+                                    groupId: _selectionGroup,
+
+                                    child: ListCard(
+                                      list: list,
+                                      selected: _selectedListId == list.id,
+                                      search: search,
+                                      onSelect: () => selectList(list),
+                                      onRename: () => renameList(list),
+                                      onAddItem: () => addItem(list),
+                                      onDeleteList: () => deleteList(list),
+                                      onEditItem: (index) =>
+                                          editItem(list, index),
+                                      onRemoveItem: (index) =>
+                                          removeItem(list, index),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
                           ),
                   ),
 

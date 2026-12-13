@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sembast/sembast_memory.dart';
+
 import '../lib/data/backup_export.dart';
 import '../lib/data/local_repository.dart';
 import '../lib/models/list_models.dart';
@@ -8,7 +10,8 @@ import '../lib/models/list_models.dart';
 void main() {
   test('backup preserves data, order, IDs, theme and timestamp', () async {
     final repo = await LocalRepository.fromDatabase(
-      await databaseFactoryMemory.openDatabase('backup_test'));
+      await databaseFactoryMemory.openDatabase('backup_test'),
+    );
     addTearDown(repo.close);
     final item = ListItem(title: 'Καφές', description: '☕');
     final list = MyList(title: 'Shopping', items: [item]);

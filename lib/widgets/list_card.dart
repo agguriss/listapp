@@ -349,10 +349,27 @@ class _ListCardState extends State<ListCard> {
                 ),
               ),
 
+              if (list.description.trim().isNotEmpty) ...[
+                const SizedBox(height: 4),
+
+                Text(
+                  list.description.trim(),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: colors.muted,
+                    height: 1.25,
+                  ),
+                ),
+              ],
+
               const SizedBox(height: 3),
 
               Text(
-                greek(context) ? '${list.items.length} ${list.items.length == 1 ? 'στοιχείο' : 'στοιχεία'}' : '${list.items.length} ${list.items.length == 1 ? 'item' : 'items'}',
+                greek(context)
+                    ? '${list.items.length} ${list.items.length == 1 ? 'στοιχείο' : 'στοιχεία'}'
+                    : '${list.items.length} ${list.items.length == 1 ? 'item' : 'items'}',
 
                 style: TextStyle(fontSize: 12, color: colors.muted),
               ),
@@ -533,7 +550,9 @@ class _ListCardState extends State<ListCard> {
 
             children: [
               Text(
-                greek(context) ? '+ $hiddenCount ${hiddenCount == 1 ? 'ακόμη στοιχείο' : 'ακόμη στοιχεία'}' : '+ $hiddenCount more ${hiddenCount == 1 ? 'item' : 'items'}',
+                greek(context)
+                    ? '+ $hiddenCount ${hiddenCount == 1 ? 'ακόμη στοιχείο' : 'ακόμη στοιχεία'}'
+                    : '+ $hiddenCount more ${hiddenCount == 1 ? 'item' : 'items'}',
 
                 style: TextStyle(
                   fontSize: 12,
@@ -689,7 +708,6 @@ class _ListCardState extends State<ListCard> {
                               ),
                           ],
                         ),
-
                       ],
                     ),
 

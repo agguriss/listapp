@@ -1,10 +1,10 @@
-Changed by apply_no_fade.ps1:
-- lib/screens/home_page.dart
-- lib/screens/settings_page.dart
-- lib/widgets/list_card.dart
-- lib/widgets/effects.dart
-- lib/core/constants.dart
-- lib/main.dart (only removes scroll_edge_blur import if present)
+CHANGES
 
-The patch is intentionally applied to the user's existing project rather than
-shipping stale replacement source files.
+- Reused the existing optional description field for individual items.
+- Added optional list descriptions to the MyList model and JSON serialization.
+- Added a create/edit list dialog with title and multiline description.
+- Displayed list descriptions below the list title.
+- Included list descriptions in default list search.
+- Added Greek translations for the new UI labels.
+- Added compatibility defaults and JSON tests for older saved data.
+- Preserved existing item description behavior and unrelated animations.

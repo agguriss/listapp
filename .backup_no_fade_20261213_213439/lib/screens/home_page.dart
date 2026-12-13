@@ -141,25 +141,29 @@ class _HomePageState extends State<HomePage> {
   Future<void> addList() async {
     _searchFocusNode.unfocus();
 
-    final name = await showInputDialog(
+    final result = await showInputDialog(
       title: 'New list',
       hint: 'Enter list name',
       action: 'Create',
     );
 
-    if (!mounted || name == null) return;
+    if (!mounted || result == null) return;
+
+    final name = result['title'] ?? '';
+    final description = result['description'] ?? '';
 
     if (validateListName(name) != null) return;
 
     _searchController.clear();
 
     setState(() {
-      lists.add(MyList(title: name.trim()));
+      lists.add(MyList(title: name.trim(), description: description.trim()));
 
       _selectedListId = null;
       _searchQuery = '';
       _searchVisible = false;
     });
+
     widget.onDataChanged();
   }
 
@@ -187,97 +191,111 @@ class _HomePageState extends State<HomePage> {
   // RENAME DIALOG
   // ═════════════════════════════════════
 
-  Future<String?> showInputDialog({
+  Future<Map<String, String>?> showInputDialog({
     required String title,
     required String hint,
     required String action,
     String initialValue = '',
+    String initialDescription = '',
   }) {
     final formKey = GlobalKey<FormState>();
 
     String value = initialValue;
+    String description = initialDescription;
 
-    return showDialog<String>(
+    return showDialog<Map<String, String>>(
       context: context,
-
       builder: (dialogContext) {
         void submit() {
-          if (formKey.currentState?.validate() != true) {
-            return;
-          }
+          if (formKey.currentState?.validate() != true) return;
 
-          Navigator.pop(dialogContext, value.trim());
+          Navigator.pop(dialogContext, {
+            'title': value.trim(),
+            'description': description.trim(),
+          });
         }
 
         return AlertDialog(
           title: Text(title),
+          scrollable: true,
 
           content: Form(
             key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextFormField(
+                  initialValue: initialValue,
+                  autofocus: true,
+                  textInputAction: TextInputAction.next,
+                  decoration: InputDecoration(hintText: hint),
+                  onChanged: (text) => value = text,
+                  validator: validateListName,
+                ),
 
-            child: TextFormField(
-              initialValue: initialValue,
-              autofocus: true,
-              maxLines: 1,
+                const SizedBox(height: 16),
 
-              textInputAction: TextInputAction.done,
-
-              inputFormatters: [
-                FilteringTextInputFormatter.singleLineFormatter,
+                TextFormField(
+                  initialValue: initialDescription,
+                  minLines: 2,
+                  maxLines: 3,
+                  maxLength: 120,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: InputDecoration(
+                    labelText: greek(dialogContext)
+                        ? 'Περιγραφή (προαιρετικό)'
+                        : 'Description (optional)',
+                    hintText: greek(dialogContext)
+                        ? 'Προσθέστε περιγραφή'
+                        : 'Add description',
+                    alignLabelWithHint: true,
+                  ),
+                  onChanged: (text) => description = text,
+                ),
               ],
-
-              decoration: InputDecoration(hintText: hint, errorMaxLines: 3),
-
-              onChanged: (text) {
-                value = text;
-              },
-
-              validator: validateListName,
-
-              onFieldSubmitted: (_) => submit(),
             ),
           ),
 
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
-
-              child: const Text('Cancel'),
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(greek(dialogContext) ? 'Ακύρωση' : 'Cancel'),
             ),
-
             FilledButton(onPressed: submit, child: Text(action)),
           ],
         );
       },
     );
   }
-
   // RENAME LIST
 
   Future<void> renameList(MyList list) async {
     final result = await showInputDialog(
-      title: 'Rename list',
+      title: 'Edit list',
       hint: 'Enter list name',
       action: 'Save',
       initialValue: list.title,
+      initialDescription: list.description,
     );
 
-    if (!mounted ||
-        result == null ||
-        validateListName(result) != null ||
-        !lists.contains(list)) {
+    if (!mounted || result == null || !lists.contains(list)) {
       return;
     }
 
+    final name = result['title'] ?? '';
+    final description = result['description'] ?? '';
+
+    if (validateListName(name) != null) return;
+
     setState(() {
-      list.title = result;
+      list.title = name.trim();
+      list.description = description.trim();
 
       if (!currentSearch.matchesList(list)) {
         _selectedListId = null;
       }
     });
+
     widget.onDataChanged();
   }
 
