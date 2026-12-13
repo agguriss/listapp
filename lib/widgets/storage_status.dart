@@ -2,7 +2,8 @@ part of '../main.dart';
 
 class StorageStatusCard extends StatelessWidget {
   final LocalRepository repository;
-  const StorageStatusCard({super.key, required this.repository});
+  final Widget? footer;
+  const StorageStatusCard({super.key, required this.repository, this.footer});
 
   @override
   Widget build(BuildContext context) {
@@ -48,6 +49,12 @@ class StorageStatusCard extends StatelessWidget {
               ),
               if (failed)
                 TextButton(onPressed: () { repository.retry(); }, child: const Text('Retry save')),
+              if (footer != null) ...[
+                const SizedBox(height: 8),
+                Divider(height: 1, thickness: 1, color: colors.border),
+                const SizedBox(height: 4),
+                footer!,
+              ],
             ],
           ),
         );

@@ -16,6 +16,38 @@ class _SettingsPageState extends State<SettingsPage> {
       ? SmoothScrollController(scrollDuration: settingsScrollDuration)
       : ScrollController();
 
+  bool _exporting = false;
+
+  Future<void> _downloadBackup() async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    try {
+      final backup = createBackup(widget.repository);
+      final result = await FilePicker.saveFile(
+        fileName: backup.fileName,
+        bytes: backup.bytes,
+        mimeType: 'application/json',
+        dialogTitle: 'Save backup',
+      );
+      if (!mounted) return;
+      if (kIsWeb || result != null) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(kIsWeb
+              ? 'Backup download requested. Check Downloads or Files.'
+              : 'Backup saved.'),
+        ));
+      }
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Could not export backup. Please try again.'),
+        ));
+      }
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
   @override
   void dispose() {
     _scrollController.dispose();
@@ -184,7 +216,23 @@ class _SettingsPageState extends State<SettingsPage> {
                   letterSpacing: -0.5, color: colors.ink),
             ),
             const SizedBox(height: 14),
-            StorageStatusCard(repository: widget.repository),
+            StorageStatusCard(
+              repository: widget.repository,
+              footer: ListTile(
+                contentPadding: EdgeInsets.zero,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                leading: Icon(Icons.download_rounded, color: colors.ink),
+                title: Text('Download Backup',
+                    style: TextStyle(color: colors.ink, fontWeight: FontWeight.w500)),
+                subtitle: Text('Save all lists and settings as JSON',
+                    style: TextStyle(color: colors.muted, fontSize: 12)),
+                trailing: _exporting
+                    ? const SizedBox(width: 20, height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : Icon(Icons.chevron_right_rounded, color: colors.muted),
+                onTap: _exporting ? null : _downloadBackup,
+              ),
+            ),
             const SizedBox(height: 28),
             const AppGuide(),
 
