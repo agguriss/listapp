@@ -24,8 +24,11 @@ class StorageStatusCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(failed ? Icons.error_outline : Icons.storage_rounded,
-                      size: 22 * buttonScale, color: failed ? colors.danger : colors.ink),
+                  Icon(
+                    failed ? Icons.error_outline : Icons.storage_rounded,
+                    size: 22 * buttonScale,
+                    color: failed ? colors.danger : colors.ink,
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -34,8 +37,11 @@ class StorageStatusCard extends StatelessWidget {
                         SaveStatus.saving => tr(context, 'Saving changes…'),
                         SaveStatus.failed => tr(context, 'Changes not saved'),
                       },
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600,
-                          color: failed ? colors.danger : colors.ink),
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: failed ? colors.danger : colors.ink,
+                      ),
                     ),
                   ),
                 ],
@@ -43,12 +49,27 @@ class StorageStatusCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 failed
-                    ? tr(context, 'Keep the app open and retry to protect your latest edits.')
-                    : tr(context, 'Lists, items and appearance are stored locally. Cloud sync is not connected yet.'),
-                style: TextStyle(fontSize: 12, height: 1.4, color: colors.muted),
+                    ? tr(
+                        context,
+                        'Keep the app open and retry to protect your latest edits.',
+                      )
+                    : tr(
+                        context,
+                        'Lists, items and appearance are stored locally. Cloud sync is not connected yet.',
+                      ),
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.4,
+                  color: colors.muted,
+                ),
               ),
               if (failed)
-                TextButton(onPressed: () { repository.retry(); }, child: Text(tr(context, 'Retry save'))),
+                TextButton(
+                  onPressed: () {
+                    repository.retry();
+                  },
+                  child: Text(tr(context, 'Retry save')),
+                ),
               if (footer != null) ...[
                 const SizedBox(height: 8),
                 Divider(height: 1, thickness: 1, color: colors.border),
@@ -88,9 +109,18 @@ class StorageErrorBanner extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
               child: Row(
                 children: [
-                  Expanded(child: Text(tr(context, 'Changes not saved'),
-                    style: TextStyle(color: colors.danger, fontSize: 12))),
-                  TextButton(onPressed: () { repository.retry(); }, child: Text(tr(context, 'Retry'))),
+                  Expanded(
+                    child: Text(
+                      tr(context, 'Changes not saved'),
+                      style: TextStyle(color: colors.danger, fontSize: 12),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      repository.retry();
+                    },
+                    child: Text(tr(context, 'Retry')),
+                  ),
                 ],
               ),
             ),

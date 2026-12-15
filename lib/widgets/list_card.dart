@@ -2,6 +2,8 @@ part of '../main.dart';
 
 class ListCard extends StatefulWidget {
   final MyList list;
+  final bool sortItemsAlphabetically;
+  final VoidCallback onToggleItemSorting;
   final bool selected;
 
   final ListSearch search;
@@ -10,6 +12,7 @@ class ListCard extends StatefulWidget {
   final VoidCallback onRename;
   final VoidCallback onAddItem;
   final VoidCallback onDeleteList;
+  final VoidCallback? onMoveList;
 
   final ValueChanged<int> onEditItem;
   final ValueChanged<int> onRemoveItem;
@@ -17,12 +20,15 @@ class ListCard extends StatefulWidget {
   const ListCard({
     super.key,
     required this.list,
+    required this.sortItemsAlphabetically,
+    required this.onToggleItemSorting,
     required this.selected,
     required this.search,
     required this.onSelect,
     required this.onRename,
     required this.onAddItem,
     required this.onDeleteList,
+    this.onMoveList,
     required this.onEditItem,
     required this.onRemoveItem,
   });
@@ -322,6 +328,39 @@ class _ListCardState extends State<ListCard> {
   // LIST HEADER
   // ═════════════════════════════════════
 
+  List<int> get sortedItemIndices {
+    final items = widget.list.items;
+    final indices = List<int>.generate(items.length, (index) => index);
+    if (widget.sortItemsAlphabetically) {
+      indices.sort((a, b) {
+        final comparison = _compareNaturalTitles(
+          items[a].title,
+          items[b].title,
+        );
+        return comparison != 0 ? comparison : a.compareTo(b);
+      });
+    }
+    return indices;
+  }
+
+  Widget buildItemSortButton() {
+    final colors = AppColors.of(context);
+    final alphabetical = widget.sortItemsAlphabetically;
+    final isGreek = greek(context);
+    return ActionButton(
+      icon: alphabetical ? Icons.sort_by_alpha_rounded : Icons.sort_rounded,
+      tooltip: alphabetical
+          ? (isGreek ? 'Στοιχεία: Αλφαβητικά' : 'Items: Alphabetical')
+          : (isGreek ? 'Στοιχεία: Αρχική σειρά' : 'Items: Added first'),
+      color: colors.ink,
+      backgroundColor: colors.softGrey,
+      onPressed: () {
+        clearItemSelection();
+        widget.onToggleItemSorting();
+      },
+    );
+  }
+
   Widget buildHeader() {
     final colors = AppColors.of(context);
     final list = widget.list;
@@ -413,6 +452,8 @@ class _ListCardState extends State<ListCard> {
             children: [
               // 1. RENAME LIST
 
+              buildItemSortButton(),
+              const SizedBox(width: 6),
               ActionButton(
                 icon: Icons.edit_outlined,
                 tooltip: tr(context, 'Rename list'),
@@ -492,7 +533,7 @@ class _ListCardState extends State<ListCard> {
   Widget buildFifthItemPreview() {
     final colors = AppColors.of(context);
 
-    final item = widget.list.items[previewItemCount];
+    final item = widget.list.items[sortedItemIndices[previewItemCount]];
 
     return SizedBox(
       height: 12,
@@ -534,8 +575,7 @@ class _ListCardState extends State<ListCard> {
     final colors = AppColors.of(context);
 
     return Padding(
-      padding: const EdgeInsets.only(top: 2, bottom: 4),
-
+      padding: const EdgeInsets.only(top: 4),
       child: Center(
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -592,6 +632,7 @@ class _ListCardState extends State<ListCard> {
 
     final bool expanded = widget.selected || hasSearchMatches;
 
+    final orderedIndices = sortedItemIndices;
     final previewCount = list.items.length < previewItemCount
         ? list.items.length
         : previewItemCount;
@@ -626,8 +667,7 @@ class _ListCardState extends State<ListCard> {
 
               constraints: const BoxConstraints(minHeight: 250),
 
-              padding: const EdgeInsets.all(16),
-
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
               decoration: BoxDecoration(
                 color: colors.card,
                 borderRadius: BorderRadius.circular(16),
@@ -656,7 +696,20 @@ class _ListCardState extends State<ListCard> {
                   // LIST HEADER
 
                   buildHeader(),
-
+                  if (widget.selected && widget.onMoveList != null)
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: widget.onMoveList,
+                        icon: const Icon(Icons.folder_outlined, size: 17),
+                        label: Text(
+                          greek(context) ? 'Μετακίνηση λίστας' : 'Move list',
+                        ),
+                        style: TextButton.styleFrom(
+                          foregroundColor: colors.muted,
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 14),
                   const Divider(),
                   const SizedBox(height: 8),
@@ -675,7 +728,7 @@ class _ListCardState extends State<ListCard> {
                             // FIRST FOUR ITEMS
 
                             for (int index = 0; index < previewCount; index++)
-                              buildItem(index),
+                              buildItem(orderedIndices[index]),
 
                             // EXTRA ITEMS
                             // Expand and collapse smoothly.
@@ -693,18 +746,9 @@ class _ListCardState extends State<ListCard> {
                                       index < list.items.length;
                                       index++
                                     )
-                                      buildItem(index),
+                                      buildItem(orderedIndices[index]),
                                   ],
                                 ),
-                              ),
-
-                            // FIFTH ITEM PREVIEW
-                            if (hasHiddenItems)
-                              animatedSection(
-                                progress: previewProgress,
-                                interactive: false,
-
-                                child: buildFifthItemPreview(),
                               ),
                           ],
                         ),

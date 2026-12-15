@@ -53,8 +53,10 @@ class AppGuide extends StatelessWidget {
               GuideEntry(
                 icon: Icons.format_list_bulleted_rounded,
                 title: tr(context, 'Managing lists'),
-                description:
-                    tr(context, 'Press + to create a list. Select a list to expand it, rename it, add items or delete it. Press outside to collapse it.'),
+                description: tr(
+                  context,
+                  'Press + to create a list. Select a list to expand it, rename it, add items or delete it. Press outside to collapse it.',
+                ),
               ),
 
               const SizedBox(height: 14),
@@ -65,8 +67,10 @@ class AppGuide extends StatelessWidget {
               GuideEntry(
                 icon: Icons.touch_app_outlined,
                 title: tr(context, 'Managing items'),
-                description:
-                    tr(context, 'Add items using the + inside a selected list. Press and hold an item to edit or delete it.'),
+                description: tr(
+                  context,
+                  'Add items using the + inside a selected list. Press and hold an item to edit or delete it.',
+                ),
               ),
 
               const SizedBox(height: 14),
@@ -77,8 +81,10 @@ class AppGuide extends StatelessWidget {
               GuideEntry(
                 icon: Icons.search_rounded,
                 title: tr(context, 'Searching'),
-                description:
-                    tr(context, 'Press the search button to find lists by name. Use the commands below to search their contents.'),
+                description: tr(
+                  context,
+                  'Press the search button to find lists by name. Use the commands below to search their contents.',
+                ),
               ),
 
               const SizedBox(height: 12),
@@ -122,7 +128,10 @@ class AppGuide extends StatelessWidget {
               const SizedBox(height: 10),
 
               Text(
-                tr(context, 'Matching lists expand automatically and matching items are highlighted. Press outside the search field to close it.'),
+                tr(
+                  context,
+                  'Matching lists expand automatically and matching items are highlighted. Press outside the search field to close it.',
+                ),
 
                 style: TextStyle(
                   fontSize: 11,

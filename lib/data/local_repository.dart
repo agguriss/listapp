@@ -18,6 +18,28 @@ class LocalRepository {
   static final _record = StoreRef<String, String>.main().record('workspace');
   final Database _db;
   final List<MyList> lists;
+  final List<ListGroup> groups = <ListGroup>[];
+
+  List<MyList> listsInGroup(String? groupId) =>
+      lists.where((list) => list.groupId == groupId).toList();
+
+  void moveListToGroup(MyList list, String? groupId) {
+    if (!lists.contains(list)) {
+      throw ArgumentError('List is not in this workspace');
+    }
+    if (groupId != null && !groups.any((group) => group.id == groupId)) {
+      throw ArgumentError('Unknown group');
+    }
+    list.groupId = groupId;
+  }
+
+  void removeGroup(ListGroup group) {
+    if (!groups.remove(group)) return;
+    for (final list in lists) {
+      if (list.groupId == group.id) list.groupId = null;
+    }
+  }
+
   String themeName;
   String languageName = 'system';
   final ValueNotifier<SaveStatus> status = ValueNotifier(SaveStatus.saved);
@@ -42,15 +64,35 @@ class LocalRepository {
     final stored = await _record.get(db);
     if (stored == null) return LocalRepository._(db, [], 'system');
     final decoded = jsonDecode(stored) as Map<String, dynamic>;
-    if (decoded['schema'] != 1) {
+    if (decoded['schema'] != 1 && decoded['schema'] != 2) {
       throw const FormatException('Unsupported local database schema');
     }
     final lists = (decoded['lists'] as List)
-        .map((value) => MyList.fromJson(Map<String, dynamic>.from(value as Map)))
+        .map(
+          (value) => MyList.fromJson(Map<String, dynamic>.from(value as Map)),
+        )
+        .toList();
+    final groups = ((decoded['groups'] as List?) ?? const [])
+        .map(
+          (value) =>
+              ListGroup.fromJson(Map<String, dynamic>.from(value as Map)),
+        )
         .toList();
     final theme = decoded['theme'] as String;
     // Fail closed on damaged or unsupported data instead of replacing it.
     final ids = <String>{};
+    final groupIds = <String>{};
+    for (final group in groups) {
+      if (group.id.isEmpty || !ids.add(group.id)) {
+        throw const FormatException('Invalid or duplicate group ID');
+      }
+      groupIds.add(group.id);
+    }
+    for (final list in lists) {
+      if (list.groupId != null && !groupIds.contains(list.groupId)) {
+        throw const FormatException('List references an unknown group');
+      }
+    }
     for (final list in lists) {
       if (list.id.isEmpty || !ids.add(list.id)) {
         throw const FormatException('Invalid or duplicate list ID');
@@ -62,8 +104,11 @@ class LocalRepository {
       }
     }
     return LocalRepository._(db, lists, theme)
-      ..languageName = const ['system', 'en', 'el'].contains(decoded['language'])
-          ? decoded['language'] as String : 'system';
+      ..groups.addAll(groups)
+      ..languageName =
+          const ['system', 'en', 'el'].contains(decoded['language'])
+          ? decoded['language'] as String
+          : 'system';
   }
 
   /// Save failures are surfaced in the UI and can be retried. They do not
@@ -71,9 +116,10 @@ class LocalRepository {
   Future<void> save({String? themeName}) {
     if (themeName != null) this.themeName = themeName;
     final snapshot = jsonEncode({
-      'schema': 1,
+      'schema': groups.isEmpty ? 1 : 2,
       'theme': this.themeName,
       'language': languageName,
+      'groups': groups.map((group) => group.toJson()).toList(),
       'lists': lists.map((list) => list.toJson()).toList(),
     });
     final revision = ++_revision;

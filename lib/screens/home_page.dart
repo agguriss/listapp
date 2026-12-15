@@ -5,6 +5,7 @@ class HomePage extends StatefulWidget {
   final ValueNotifier<String> language;
 
   final LocalRepository repository;
+  final ListGroup? group;
   final VoidCallback onDataChanged;
 
   const HomePage({
@@ -12,6 +13,7 @@ class HomePage extends StatefulWidget {
     required this.themeMode,
     required this.language,
     required this.repository,
+    this.group,
     required this.onDataChanged,
   });
 
@@ -19,7 +21,102 @@ class HomePage extends StatefulWidget {
   State<HomePage> createState() => _HomePageState();
 }
 
+enum _ListSortMode { defaultOrder, alphabetical, itemCount }
+
 class _HomePageState extends State<HomePage> {
+  Timer? _sortNoticeTimer;
+  String _sortNoticeText = '';
+  bool _sortNoticeVisible = false;
+
+  void _showSortNotice(String message) {
+    _sortNoticeTimer?.cancel();
+    setState(() {
+      _sortNoticeText = message;
+      _sortNoticeVisible = true;
+    });
+    _sortNoticeTimer = Timer(const Duration(milliseconds: 1800), () {
+      if (!mounted) return;
+      setState(() => _sortNoticeVisible = false);
+    });
+  }
+
+  void _showListSortNotice() {
+    final isGreek = greek(context);
+    final label = switch (_listSortMode) {
+      _ListSortMode.defaultOrder => isGreek ? 'Αρχική σειρά' : 'Added first',
+      _ListSortMode.alphabetical =>
+        isGreek ? 'Αλφαβητικά' : 'Alphabetical (A–Z)',
+      _ListSortMode.itemCount => isGreek ? 'Πλήθος στοιχείων' : 'Item count',
+    };
+    _showSortNotice(
+      isGreek ? 'Ταξινόμηση λιστών: $label' : 'Sorted lists by $label',
+    );
+  }
+
+  void _showItemSortNotice(String listId) {
+    final isGreek = greek(context);
+    final alphabetical = _alphabeticalItemListIds.contains(listId);
+    final label = alphabetical
+        ? (isGreek ? 'Αλφαβητικά' : 'Alphabetical (A–Z)')
+        : (isGreek ? 'Αρχική σειρά' : 'Added first');
+    _showSortNotice(
+      isGreek ? 'Ταξινόμηση στοιχείων: $label' : 'Sorted items by $label',
+    );
+  }
+
+  Widget _buildSortNotice() {
+    final colors = AppColors.of(context);
+    return IgnorePointer(
+      child: ExcludeSemantics(
+        excluding: !_sortNoticeVisible,
+        child: AnimatedOpacity(
+          opacity: _sortNoticeVisible ? 1.0 : 0.0,
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeInOut,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: colors.card,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: colors.border),
+                boxShadow: [
+                  BoxShadow(
+                    color: colors.shadow,
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(
+                  _sortNoticeText,
+                  style: TextStyle(fontSize: 12, color: colors.ink),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  final Set<String> _alphabeticalItemListIds = <String>{};
+
+  void toggleItemSorting(String listId) {
+    setState(() {
+      if (!_alphabeticalItemListIds.remove(listId)) {
+        _alphabeticalItemListIds.add(listId);
+      }
+    });
+    _showItemSortNotice(listId);
+  }
+
+  _ListSortMode _listSortMode = _ListSortMode.defaultOrder;
   final ScrollController _scrollController = isDesktop
       ? SmoothScrollController()
       : ScrollController();
@@ -30,7 +127,8 @@ class _HomePageState extends State<HomePage> {
 
   final Object _selectionGroup = Object();
 
-  List<MyList> get lists => widget.repository.lists;
+  List<MyList> get lists => widget.repository.listsInGroup(widget.group?.id);
+  List<ListGroup> get _groups => widget.repository.groups;
 
   String? _selectedListId;
 
@@ -47,10 +145,27 @@ class _HomePageState extends State<HomePage> {
 
   List<MyList> get filteredLists {
     final search = currentSearch;
+    final result = search.isActive
+        ? lists.where(search.matchesList).toList()
+        : List<MyList>.of(lists);
 
-    if (!search.isActive) return lists;
+    if (_listSortMode == _ListSortMode.defaultOrder) return result;
 
-    return lists.where(search.matchesList).toList();
+    final originalIndex = <String, int>{
+      for (int i = 0; i < lists.length; i++) lists[i].id: i,
+    };
+
+    result.sort((a, b) {
+      final comparison = _listSortMode == _ListSortMode.alphabetical
+          ? _compareNaturalTitles(a.title, b.title)
+          : b.items.length.compareTo(a.items.length);
+
+      return comparison != 0
+          ? comparison
+          : originalIndex[a.id]!.compareTo(originalIndex[b.id]!);
+    });
+
+    return result;
   }
 
   void updateSearch(String value) {
@@ -138,6 +253,335 @@ class _HomePageState extends State<HomePage> {
   // CREATE LIST
   // ═════════════════════════════════════
 
+  String _groupText(String en, String el) => greek(context) ? el : en;
+
+  List<MyList> _members(ListGroup group) =>
+      widget.repository.listsInGroup(group.id);
+
+  int _groupItemCount(ListGroup group) =>
+      _members(group).fold<int>(0, (total, list) => total + list.items.length);
+
+  List<ListGroup> _visibleGroups(ListSearch search) {
+    if (widget.group != null) return <ListGroup>[];
+    final result = _groups.where((group) {
+      if (!search.isActive) return true;
+      if (search.mode == SearchMode.list &&
+          group.title.toLowerCase().contains(search.term))
+        return true;
+      if (search.mode == SearchMode.description &&
+          group.description.toLowerCase().contains(search.term))
+        return true;
+      return _members(group).any(search.matchesList);
+    }).toList();
+    if (_listSortMode != _ListSortMode.defaultOrder) {
+      final positions = <String, int>{
+        for (var i = 0; i < _groups.length; i++) _groups[i].id: i,
+      };
+      result.sort((a, b) {
+        final order = _listSortMode == _ListSortMode.alphabetical
+            ? _compareNaturalTitles(a.title, b.title)
+            : _groupItemCount(b).compareTo(_groupItemCount(a));
+        return order != 0
+            ? order
+            : positions[a.id]!.compareTo(positions[b.id]!);
+      });
+    }
+    return result;
+  }
+
+  Future<void> _openGroup(ListGroup group) async {
+    _searchFocusNode.unfocus();
+    clearSelection();
+    if (!_groups.contains(group)) return;
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => HomePage(
+          themeMode: widget.themeMode,
+          language: widget.language,
+          repository: widget.repository,
+          onDataChanged: widget.onDataChanged,
+          group: group,
+        ),
+      ),
+    );
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _editGroup([ListGroup? group]) async {
+    final result = await showInputDialog(
+      title: group == null
+          ? _groupText('New group', 'Νέα ομάδα')
+          : _groupText('Edit group', 'Επεξεργασία ομάδας'),
+      hint: _groupText('Enter group name', 'Όνομα ομάδας'),
+      action: group == null ? tr(context, 'Create') : tr(context, 'Save'),
+      initialValue: group?.title ?? '',
+      initialDescription: group?.description ?? '',
+    );
+    if (!mounted || result == null) return;
+    final title = (result['title'] ?? '').trim();
+    if (validateListName(title) != null) return;
+    final description = (result['description'] ?? '').trim();
+    setState(() {
+      if (group == null) {
+        _groups.add(ListGroup(title: title, description: description));
+        _searchController.clear();
+        _searchVisible = false;
+        _searchQuery = '';
+      } else {
+        group.title = title;
+        group.description = description;
+      }
+      _selectedListId = null;
+    });
+    widget.onDataChanged();
+  }
+
+  Future<void> _deleteGroup(ListGroup group) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(_groupText('Delete group?', 'Διαγραφή ομάδας;')),
+        content: Text(
+          _groupText(
+            'Delete "${group.title}"? Its lists will return to My Lists. No lists or items will be deleted.',
+            'Διαγραφή «${group.title}»; Οι λίστες θα επιστρέψουν στην αρχική οθόνη. Καμία λίστα ή στοιχείο δεν θα διαγραφεί.',
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(tr(dialogContext, 'Cancel')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(tr(dialogContext, 'Delete')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirmed != true) return;
+    setState(() => widget.repository.removeGroup(group));
+    widget.onDataChanged();
+  }
+
+  Future<void> _moveList(MyList list) async {
+    _searchFocusNode.unfocus();
+    final destination = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(_groupText('Move list', 'Μετακίνηση λίστας')),
+        children: [
+          if (list.groupId != null)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialogContext, ''),
+              child: Text(
+                _groupText('My Lists (no group)', 'Αρχική οθόνη (χωρίς ομάδα)'),
+              ),
+            ),
+          for (final group in _groups)
+            if (group.id != list.groupId)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(dialogContext, group.id),
+                child: Text(group.title),
+              ),
+          if (_groups.isEmpty && list.groupId == null)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                _groupText(
+                  'Create a group first.',
+                  'Δημιουργήστε πρώτα μια ομάδα.',
+                ),
+              ),
+            ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(tr(dialogContext, 'Cancel')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || destination == null || !lists.contains(list)) return;
+    setState(() {
+      widget.repository.moveListToGroup(
+        list,
+        destination.isEmpty ? null : destination,
+      );
+      _selectedListId = null;
+    });
+    widget.onDataChanged();
+  }
+
+  Future<void> _addExistingList() async {
+    final group = widget.group;
+    if (group == null) return;
+    final candidates = widget.repository.lists
+        .where((list) => list.groupId != group.id)
+        .toList();
+    final chosen = await showDialog<MyList>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(
+          _groupText(
+            'Move an existing list here',
+            'Μεταφορά υπάρχουσας λίστας εδώ',
+          ),
+        ),
+        children: [
+          if (candidates.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(
+                _groupText(
+                  'No other lists available.',
+                  'Δεν υπάρχουν άλλες λίστες.',
+                ),
+              ),
+            ),
+          for (final list in candidates)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialogContext, list),
+              child: Text(list.title),
+            ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(tr(dialogContext, 'Cancel')),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || chosen == null) return;
+    setState(() {
+      widget.repository.moveListToGroup(chosen, group.id);
+      _selectedListId = null;
+      _searchController.clear();
+      _searchVisible = false;
+      _searchQuery = '';
+    });
+    widget.onDataChanged();
+  }
+
+  Future<void> _openAddMenu() async {
+    _searchFocusNode.unfocus();
+    final isRoot = widget.group == null;
+    final action = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(tr(dialogContext, 'Add')),
+        children: [
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialogContext, 0),
+            child: Text(tr(dialogContext, 'New list')),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialogContext, 1),
+            child: Text(
+              isRoot
+                  ? _groupText('New group', 'Νέα ομάδα')
+                  : _groupText(
+                      'Move an existing list here',
+                      'Μεταφορά υπάρχουσας λίστας εδώ',
+                    ),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (!mounted) return;
+    if (action == 0) {
+      await addList();
+    } else if (action == 1) {
+      if (isRoot) {
+        await _editGroup();
+      } else {
+        await _addExistingList();
+      }
+    }
+  }
+
+  Widget _buildGroupCard(ListGroup group) {
+    final colors = AppColors.of(context);
+    final count = _members(group).length;
+    final itemCount = _groupItemCount(group);
+    final countLabel = _groupText(
+      '$count ${count == 1 ? 'list' : 'lists'} · $itemCount ${itemCount == 1 ? 'item' : 'items'}',
+      '$count ${count == 1 ? 'λίστα' : 'λίστες'} · $itemCount ${itemCount == 1 ? 'στοιχείο' : 'στοιχεία'}',
+    );
+    return Material(
+      color: colors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: colors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => _openGroup(group),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 8, 14),
+          child: Row(
+            children: [
+              Icon(Icons.folder_outlined, color: colors.ink, size: 28),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      group.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        color: colors.ink,
+                      ),
+                    ),
+                    if (group.description.isNotEmpty) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        group.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 12, color: colors.muted),
+                      ),
+                    ],
+                    const SizedBox(height: 3),
+                    Text(
+                      countLabel,
+                      style: TextStyle(fontSize: 12, color: colors.muted),
+                    ),
+                  ],
+                ),
+              ),
+              PopupMenuButton<int>(
+                icon: Icon(Icons.more_vert_rounded, color: colors.muted),
+                tooltip: _groupText('Group actions', 'Ενέργειες ομάδας'),
+                onSelected: (action) {
+                  if (action == 0) {
+                    _editGroup(group);
+                  } else {
+                    _deleteGroup(group);
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 0,
+                    child: Text(_groupText('Edit group', 'Επεξεργασία ομάδας')),
+                  ),
+                  PopupMenuItem(
+                    value: 1,
+                    child: Text(_groupText('Delete group', 'Διαγραφή ομάδας')),
+                  ),
+                ],
+              ),
+              Icon(Icons.chevron_right_rounded, color: colors.muted),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> addList() async {
     _searchFocusNode.unfocus();
 
@@ -157,7 +601,13 @@ class _HomePageState extends State<HomePage> {
     _searchController.clear();
 
     setState(() {
-      lists.add(MyList(title: name.trim(), description: description.trim()));
+      widget.repository.lists.add(
+        MyList(
+          groupId: widget.group?.id,
+          title: name.trim(),
+          description: description.trim(),
+        ),
+      );
 
       _selectedListId = null;
       _searchQuery = '';
@@ -356,7 +806,7 @@ class _HomePageState extends State<HomePage> {
     if (!mounted || confirmed != true) return;
 
     setState(() {
-      lists.removeWhere((item) => item.id == list.id);
+      widget.repository.lists.removeWhere((item) => item.id == list.id);
 
       _selectedListId = null;
     });
@@ -589,6 +1039,7 @@ class _HomePageState extends State<HomePage> {
 
   @override
   void dispose() {
+    _sortNoticeTimer?.cancel();
     _searchController.dispose();
     _searchFocusNode.dispose();
     _scrollController.dispose();
@@ -625,7 +1076,12 @@ class _HomePageState extends State<HomePage> {
           _searchFocusNode.unfocus();
         },
 
-        style: TextStyle(fontSize: 12, color: colors.ink),
+        style: TextStyle(
+          fontSize: kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+              ? 16
+              : 12,
+          color: colors.ink,
+        ),
 
         decoration: InputDecoration(
           constraints: BoxConstraints.tightFor(
@@ -635,7 +1091,12 @@ class _HomePageState extends State<HomePage> {
 
           hintText: 'Search lists',
 
-          hintStyle: TextStyle(fontSize: 12, color: colors.muted),
+          hintStyle: TextStyle(
+            fontSize: kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
+                ? 16
+                : 12,
+            color: colors.muted,
+          ),
 
           filled: true,
           fillColor: colors.card,
@@ -700,8 +1161,51 @@ class _HomePageState extends State<HomePage> {
   // MY LISTS HEADER
   // ═════════════════════════════════════
 
+  Widget buildListSortButton() {
+    final colors = AppColors.of(context);
+    final isGreek = greek(context);
+
+    final icon = switch (_listSortMode) {
+      _ListSortMode.defaultOrder => Icons.sort_rounded,
+      _ListSortMode.alphabetical => Icons.sort_by_alpha_rounded,
+      _ListSortMode.itemCount => Icons.format_list_numbered_rounded,
+    };
+
+    final tooltip = switch (_listSortMode) {
+      _ListSortMode.defaultOrder => isGreek ? 'Αρχική σειρά' : 'Added first',
+      _ListSortMode.alphabetical => isGreek ? 'Αλφαβητικά' : 'Alphabetical',
+      _ListSortMode.itemCount => isGreek ? 'Πλήθος στοιχείων' : 'By item count',
+    };
+
+    return ActionButton(
+      icon: icon,
+      tooltip: tooltip,
+      color: colors.ink,
+      backgroundColor: colors.softGrey,
+      size: 40,
+
+      onPressed: () {
+        setState(() {
+          _listSortMode = switch (_listSortMode) {
+            _ListSortMode.defaultOrder => _ListSortMode.alphabetical,
+            _ListSortMode.alphabetical => _ListSortMode.itemCount,
+            _ListSortMode.itemCount => _ListSortMode.defaultOrder,
+          };
+
+          _selectedListId = null;
+        });
+        _showListSortNotice();
+      },
+    );
+  }
+
   Widget buildListsHeader(List<MyList> visibleLists, ListSearch search) {
     final colors = AppColors.of(context);
+    // Leave room for the sort button and title on narrow mobile screens.
+    final sortSearchWidth =
+        (MediaQuery.sizeOf(context).width - 40 - searchHeight - 16 - 80)
+            .clamp(searchHeight, searchWidth)
+            .toDouble();
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 12),
@@ -718,7 +1222,9 @@ class _HomePageState extends State<HomePage> {
 
               children: [
                 Text(
-                  'My Lists',
+                  widget.group == null
+                      ? tr(context, 'My Lists')
+                      : _groupText('Lists', 'Λίστες'),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
 
@@ -744,10 +1250,22 @@ class _HomePageState extends State<HomePage> {
 
                   style: TextStyle(fontSize: 11, color: colors.muted),
                 ),
+                if (widget.group == null && _groups.isNotEmpty)
+                  Text(
+                    _groupText(
+                      '${_groups.length} ${_groups.length == 1 ? 'group' : 'groups'}',
+                      '${_groups.length} ${_groups.length == 1 ? 'ομάδα' : 'ομάδες'}',
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: 11, color: colors.muted),
+                  ),
               ],
             ),
           ),
 
+          const SizedBox(width: 8),
+          buildListSortButton(),
           const SizedBox(width: 8),
 
           // ANIMATED SEARCH CONTROL
@@ -766,7 +1284,7 @@ class _HomePageState extends State<HomePage> {
 
               builder: (context, progress, child) {
                 final width =
-                    searchHeight + (searchWidth - searchHeight) * progress;
+                    searchHeight + (sortSearchWidth - searchHeight) * progress;
 
                 final fieldOpacity = const Interval(
                   0.15,
@@ -819,7 +1337,7 @@ class _HomePageState extends State<HomePage> {
                         Positioned(
                           right: 0,
                           top: 0,
-                          width: searchWidth,
+                          width: sortSearchWidth,
                           height: searchHeight,
 
                           child: IgnorePointer(
@@ -845,7 +1363,7 @@ class _HomePageState extends State<HomePage> {
                 );
               },
 
-              child: buildSearchField(context),
+              child: buildSearchField(context, width: sortSearchWidth),
             ),
           ),
         ],
@@ -859,9 +1377,31 @@ class _HomePageState extends State<HomePage> {
 
   @override
   Widget build(BuildContext context) {
+    if (widget.group == null) return _buildHomePage(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onHorizontalDragStart: (_) => _groupSwipeDistance = 0,
+      onHorizontalDragUpdate: (details) =>
+          _groupSwipeDistance += details.delta.dx,
+      onHorizontalDragEnd: (details) {
+        if (_groupSwipeDistance > 75 ||
+            (_groupSwipeDistance > 25 &&
+                (details.primaryVelocity ?? 0) > 500)) {
+          Navigator.maybePop(context);
+        }
+        _groupSwipeDistance = 0;
+      },
+      child: _buildHomePage(context),
+    );
+  }
+
+  double _groupSwipeDistance = 0;
+
+  Widget _buildHomePage(BuildContext context) {
     final colors = AppColors.of(context);
     final search = currentSearch;
     final visibleLists = filteredLists;
+    final visibleGroups = _visibleGroups(search);
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -884,10 +1424,13 @@ class _HomePageState extends State<HomePage> {
 
                       children: [
                         Text(
-                          appName,
-
+                          widget.group == null
+                              ? appName
+                              : '${tr(context, 'My Lists')} - ${widget.group!.title}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 28,
+                            fontSize: widget.group == null ? 28 : 20,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -1,
                             color: colors.ink,
@@ -897,7 +1440,11 @@ class _HomePageState extends State<HomePage> {
                         const SizedBox(height: 4),
 
                         Text(
-                          'Keep everything organized.',
+                          widget.group == null
+                              ? tr(context, 'Keep everything organized.')
+                              : widget.group!.description,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
 
                           style: TextStyle(fontSize: 12, color: colors.muted),
                         ),
@@ -906,12 +1453,18 @@ class _HomePageState extends State<HomePage> {
                   ),
 
                   ActionButton(
-                    icon: Icons.settings_outlined,
-                    tooltip: 'Settings',
+                    icon: widget.group == null
+                        ? Icons.settings_outlined
+                        : Icons.arrow_back_rounded,
+                    tooltip: widget.group == null
+                        ? tr(context, 'Settings')
+                        : tr(context, 'Back'),
                     color: colors.ink,
                     backgroundColor: colors.softGrey,
                     size: 44,
-                    onPressed: openSettings,
+                    onPressed: widget.group == null
+                        ? openSettings
+                        : () => Navigator.maybePop(context),
                   ),
                 ],
               ),
@@ -931,7 +1484,7 @@ class _HomePageState extends State<HomePage> {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: visibleLists.isEmpty
+                    child: visibleLists.isEmpty && visibleGroups.isEmpty
                         ? Padding(
                             padding: const EdgeInsets.only(bottom: 90),
                             child: isMobile
@@ -942,7 +1495,10 @@ class _HomePageState extends State<HomePage> {
                                           constraints: BoxConstraints(
                                             minHeight: constraints.maxHeight,
                                           ),
-                                          child: lists.isEmpty
+                                          child:
+                                              lists.isEmpty &&
+                                                  (widget.group != null ||
+                                                      _groups.isEmpty)
                                               ? const EmptyState()
                                               : SearchEmptyState(
                                                   mode: search.mode,
@@ -951,7 +1507,8 @@ class _HomePageState extends State<HomePage> {
                                       );
                                     },
                                   )
-                                : lists.isEmpty
+                                : lists.isEmpty &&
+                                      (widget.group != null || _groups.isEmpty)
                                 ? const EmptyState()
                                 : SearchEmptyState(mode: search.mode),
                           )
@@ -970,21 +1527,40 @@ class _HomePageState extends State<HomePage> {
                                 homeListBottomPadding,
                               ),
 
-                              itemCount: visibleLists.length,
+                              itemCount:
+                                  visibleGroups.length + visibleLists.length,
 
                               // Preserve card identity when filtering.
                               findChildIndexCallback: (key) {
                                 if (key is ValueKey<String>) {
+                                  if (key.value.startsWith('group:')) {
+                                    final index = visibleGroups.indexWhere(
+                                      (group) =>
+                                          'group:${group.id}' == key.value,
+                                    );
+                                    return index == -1 ? null : index;
+                                  }
                                   final index = visibleLists.indexWhere(
                                     (list) => list.id == key.value,
                                   );
-                                  return index == -1 ? null : index;
+                                  return index == -1
+                                      ? null
+                                      : visibleGroups.length + index;
                                 }
                                 return null;
                               },
 
                               itemBuilder: (context, index) {
-                                final list = visibleLists[index];
+                                if (index < visibleGroups.length) {
+                                  final group = visibleGroups[index];
+                                  return Padding(
+                                    key: ValueKey<String>('group:${group.id}'),
+                                    padding: const EdgeInsets.only(bottom: 16),
+                                    child: _buildGroupCard(group),
+                                  );
+                                }
+                                final list =
+                                    visibleLists[index - visibleGroups.length];
 
                                 return Padding(
                                   key: ValueKey<String>(list.id),
@@ -995,12 +1571,19 @@ class _HomePageState extends State<HomePage> {
 
                                     child: ListCard(
                                       list: list,
+                                      sortItemsAlphabetically:
+                                          _alphabeticalItemListIds.contains(
+                                            list.id,
+                                          ),
+                                      onToggleItemSorting: () =>
+                                          toggleItemSorting(list.id),
                                       selected: _selectedListId == list.id,
                                       search: search,
                                       onSelect: () => selectList(list),
                                       onRename: () => renameList(list),
                                       onAddItem: () => addItem(list),
                                       onDeleteList: () => deleteList(list),
+                                      onMoveList: () => _moveList(list),
                                       onEditItem: (index) =>
                                           editItem(list, index),
                                       onRemoveItem: (index) =>
@@ -1015,6 +1598,13 @@ class _HomePageState extends State<HomePage> {
 
                   // FLOATING ADD LIST BUTTON
                   Positioned(
+                    left: 18,
+                    right: 90,
+                    bottom: bottomToolbarMargin,
+                    child: _buildSortNotice(),
+                  ),
+
+                  Positioned(
                     right: 20,
                     bottom: bottomToolbarMargin,
 
@@ -1024,11 +1614,11 @@ class _HomePageState extends State<HomePage> {
 
                       child: ActionButton(
                         icon: Icons.add_rounded,
-                        tooltip: 'New list',
+                        tooltip: tr(context, 'Add'),
                         color: colors.background,
                         backgroundColor: colors.ink,
                         size: 50,
-                        onPressed: addList,
+                        onPressed: _openAddMenu,
                       ),
                     ),
                   ),
@@ -1040,4 +1630,80 @@ class _HomePageState extends State<HomePage> {
       ),
     );
   }
+}
+
+// Shared natural ordering for list titles and item titles.
+// Greek/English case-insensitive, Greek accent folding, natural digit runs,
+// and deterministic Unicode scalar ordering for every remaining character.
+List<int> _naturalTitleKey(String title) {
+  const greekFold = <int, int>{
+    0x03AC: 0x03B1, // alpha with tonos
+    0x03AD: 0x03B5,
+    0x03AE: 0x03B7,
+    0x03AF: 0x03B9,
+    0x03CC: 0x03BF,
+    0x03CD: 0x03C5,
+    0x03CE: 0x03C9,
+    0x03CA: 0x03B9, // diaeresis
+    0x03CB: 0x03C5,
+    0x0390: 0x03B9,
+    0x03B0: 0x03C5,
+    0x03C2: 0x03C3, // final sigma
+  };
+  const greekCombining = <int>{0x0300, 0x0301, 0x0308, 0x0342, 0x0344};
+  final key = <int>[];
+  for (final rune in title.toLowerCase().runes) {
+    if (greekCombining.contains(rune) &&
+        key.isNotEmpty &&
+        key.last >= 0x03B1 &&
+        key.last <= 0x03C9) {
+      continue;
+    }
+    key.add(greekFold[rune] ?? rune);
+  }
+  return key;
+}
+
+bool _isTitleDigit(int value) => value >= 0x30 && value <= 0x39;
+
+int _compareNaturalTitles(String left, String right) {
+  final a = _naturalTitleKey(left);
+  final b = _naturalTitleKey(right);
+  var i = 0;
+  var j = 0;
+  while (i < a.length && j < b.length) {
+    if (_isTitleDigit(a[i]) && _isTitleDigit(b[j])) {
+      var endA = i;
+      var endB = j;
+      while (endA < a.length && _isTitleDigit(a[endA])) {
+        endA++;
+      }
+      while (endB < b.length && _isTitleDigit(b[endB])) {
+        endB++;
+      }
+      // Compare digit runs without integer conversion or overflow.
+      var startA = i;
+      var startB = j;
+      while (startA < endA && a[startA] == 0x30) {
+        startA++;
+      }
+      while (startB < endB && b[startB] == 0x30) {
+        startB++;
+      }
+      final lengthOrder = (endA - startA).compareTo(endB - startB);
+      if (lengthOrder != 0) return lengthOrder;
+      for (var k = 0; k < endA - startA; k++) {
+        final order = a[startA + k].compareTo(b[startB + k]);
+        if (order != 0) return order;
+      }
+      i = endA;
+      j = endB;
+    } else {
+      final order = a[i].compareTo(b[j]);
+      if (order != 0) return order;
+      i++;
+      j++;
+    }
+  }
+  return (a.length - i).compareTo(b.length - j);
 }

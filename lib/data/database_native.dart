@@ -5,5 +5,7 @@ import 'package:sembast/sembast_io.dart';
 Future<Database> openLocalDatabase() async {
   final directory = await getApplicationSupportDirectory();
   await directory.create(recursive: true);
-  return databaseFactoryIo.openDatabase(p.join(directory.path, 'phils_lists.db'));
+  return databaseFactoryIo.openDatabase(
+    p.join(directory.path, 'phils_lists.db'),
+  );
 }

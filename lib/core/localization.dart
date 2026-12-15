@@ -34,11 +34,16 @@ const _greek = <String, String>{
   'Patch notes': 'Σημειώσεις έκδοσης',
   'Close': 'Κλείσιμο',
   'Latest changes': 'Τελευταίες αλλαγές',
-  'Optional descriptions for lists and items.': 'Προαιρετικές περιγραφές για λίστες και στοιχεία.',
-  'Edit and delete items with a long press.': 'Επεξεργαστείτε ή διαγράψτε στοιχεία με παρατεταμένο πάτημα.',
-  'Search list names, item titles and descriptions.': 'Αναζητήστε ονόματα λιστών, τίτλους και περιγραφές στοιχείων.',
-  'Local storage and JSON backup export.': 'Τοπική αποθήκευση και εξαγωγή αντιγράφου JSON.',
-  'Installable web app with offline startup.': 'Εγκαταστάσιμη web εφαρμογή με εκκίνηση χωρίς σύνδεση.',
+  'Optional descriptions for lists and items.':
+      'Προαιρετικές περιγραφές για λίστες και στοιχεία.',
+  'Edit and delete items with a long press.':
+      'Επεξεργαστείτε ή διαγράψτε στοιχεία με παρατεταμένο πάτημα.',
+  'Search list names, item titles and descriptions.':
+      'Αναζητήστε ονόματα λιστών, τίτλους και περιγραφές στοιχείων.',
+  'Local storage and JSON backup export.':
+      'Τοπική αποθήκευση και εξαγωγή αντιγράφου JSON.',
+  'Installable web app with offline startup.':
+      'Εγκαταστάσιμη web εφαρμογή με εκκίνηση χωρίς σύνδεση.',
   'Light and dark themes.': 'Φωτεινό και σκούρο θέμα.',
   'Bottom fade in Settings.': 'Εφέ διαβάθμισης στο κάτω μέρος των ρυθμίσεων.',
   'English and Greek interface.': 'Αγγλικό και ελληνικό περιβάλλον.',

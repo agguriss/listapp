@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:window_manager/legacy.dart';
 
-Future<void> configureDesktopWindow(Size size, String title, Color background) async {
+Future<void> configureDesktopWindow(
+  Size size,
+  String title,
+  Color background,
+) async {
   await windowManager.ensureInitialized();
 
   final windowOptions = WindowOptions(

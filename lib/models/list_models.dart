@@ -25,12 +25,14 @@ class ListItem {
 
 class MyList {
   final String id;
+  String? groupId;
   String title;
   String description;
   final List<ListItem> items;
 
   MyList({
     String? id,
+    this.groupId,
     required this.title,
     this.description = '',
     List<ListItem>? items,
@@ -39,6 +41,7 @@ class MyList {
 
   factory MyList.fromJson(Map<String, dynamic> json) => MyList(
     id: json['id'] as String,
+    groupId: json['groupId'] as String?,
     title: json['title'] as String,
     description: (json['description'] as String?) ?? '',
     items: (json['items'] as List)
@@ -52,6 +55,29 @@ class MyList {
     'id': id,
     'title': title,
     'description': description,
+    if (groupId != null) 'groupId': groupId,
     'items': items.map((item) => item.toJson()).toList(),
+  };
+}
+
+// Groups are flat collections; lists keep their own stable IDs and items.
+class ListGroup {
+  final String id;
+  String title;
+  String description;
+
+  ListGroup({String? id, required this.title, this.description = ''})
+    : id = id ?? _uuid.v4();
+
+  factory ListGroup.fromJson(Map<String, dynamic> json) => ListGroup(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    description: (json['description'] as String?) ?? '',
+  );
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    'description': description,
   };
 }

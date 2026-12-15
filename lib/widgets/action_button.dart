@@ -31,7 +31,11 @@ class ActionButton extends StatelessWidget {
         ? 16
         : 18;
 
-    final double radius = size >= 50 ? 16 : size <= 28 ? 8 : 11;
+    final double radius = size >= 50
+        ? 16
+        : size <= 28
+        ? 8
+        : 11;
 
     return SizedBox(
       width: actualSize,
