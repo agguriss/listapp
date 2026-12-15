@@ -137,6 +137,34 @@ class LocalRepository {
     return _tail;
   }
 
+  /// Clear list content without changing appearance or language preferences.
+  /// Called after explicit UI confirmation, with other edit actions blocked.
+  /// Restore the previous in-memory workspace if persistence fails.
+  Future<bool> deleteAllListData() async {
+    final oldLists = List<MyList>.of(lists);
+    final oldGroups = List<ListGroup>.of(groups);
+    lists.clear();
+    groups.clear();
+    try {
+      await save();
+      if (status.value == SaveStatus.saved) return true;
+    } catch (_) {
+      // Restore below even if serialization or the save queue throws.
+    }
+    lists
+      ..clear()
+      ..addAll(oldLists);
+    groups
+      ..clear()
+      ..addAll(oldGroups);
+    try {
+      await save();
+    } catch (_) {
+      status.value = SaveStatus.failed;
+    }
+    return false;
+  }
+
   Future<void> retry() => save();
 
   Future<void> close() async {

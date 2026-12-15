@@ -108,12 +108,6 @@ class _ListCardState extends State<ListCard> {
 
     final searchMatched = widget.search.matchesItem(item);
 
-    final backgroundColor = searchMatched
-        ? colors.searchHighlight
-        : itemSelected
-        ? colors.softGrey
-        : Colors.transparent;
-
     return TapRegion(
       key: ObjectKey(item),
 
@@ -123,17 +117,13 @@ class _ListCardState extends State<ListCard> {
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(8),
 
-        child: Ink(
-          decoration: BoxDecoration(
-            color: backgroundColor,
-
-            borderRadius: BorderRadius.circular(8),
-
-            border: Border.all(
-              color: itemSelected ? colors.selectedBorder : Colors.transparent,
-            ),
-          ),
-
+        child: _SearchMatchPulseInk(
+          matched: searchMatched,
+          baseColor: itemSelected ? colors.softGrey : Colors.transparent,
+          highlightColor: colors.searchHighlight,
+          borderColor: itemSelected
+              ? colors.selectedBorder
+              : Colors.transparent,
           child: InkWell(
             borderRadius: BorderRadius.circular(8),
 
@@ -769,6 +759,107 @@ class _ListCardState extends State<ListCard> {
           },
         ),
       ),
+    );
+  }
+}
+
+// Pulse only when an item first becomes a search match. Keep the existing
+// InkWell, selection border and original palette; never loop the animation.
+class _SearchMatchPulseInk extends StatefulWidget {
+  final bool matched;
+  final Color baseColor;
+  final Color highlightColor;
+  final Color borderColor;
+  final Widget child;
+
+  const _SearchMatchPulseInk({
+    required this.matched,
+    required this.baseColor,
+    required this.highlightColor,
+    required this.borderColor,
+    required this.child,
+  });
+
+  @override
+  State<_SearchMatchPulseInk> createState() => _SearchMatchPulseInkState();
+}
+
+class _SearchMatchPulseInkState extends State<_SearchMatchPulseInk>
+    with SingleTickerProviderStateMixin {
+  static const double restingStrength = 0.45;
+  late final AnimationController _pulse;
+  static final _strength = TweenSequence<double>([
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: 0.30,
+        end: 1.0,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 25,
+    ),
+    TweenSequenceItem(tween: ConstantTween<double>(1.0), weight: 15),
+    TweenSequenceItem(
+      tween: Tween<double>(
+        begin: 1.0,
+        end: restingStrength,
+      ).chain(CurveTween(curve: Curves.easeInOut)),
+      weight: 60,
+    ),
+  ]);
+
+  @override
+  void initState() {
+    super.initState();
+    _pulse = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 520),
+      value: 1.0,
+    );
+    if (widget.matched) _pulse.forward(from: 0.0);
+  }
+
+  @override
+  void didUpdateWidget(covariant _SearchMatchPulseInk oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.matched && !oldWidget.matched) {
+      _pulse.forward(from: 0.0);
+    } else if (!widget.matched && oldWidget.matched) {
+      _pulse.stop();
+      _pulse.value = 1.0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reducedMotion =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    return AnimatedBuilder(
+      animation: _pulse,
+      child: widget.child,
+      builder: (context, child) {
+        final strength = !widget.matched
+            ? 0.0
+            : reducedMotion
+            ? restingStrength
+            : _strength.transform(_pulse.value);
+        final color = Color.alphaBlend(
+          widget.highlightColor.withValues(alpha: strength),
+          widget.baseColor,
+        );
+        return Ink(
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: widget.borderColor),
+          ),
+          child: child,
+        );
+      },
     );
   }
 }

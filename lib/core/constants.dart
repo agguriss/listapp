@@ -4,7 +4,7 @@ const String appName = "Phil's Lists";
 
 const Size windowSize = Size(400, 750);
 
-const int previewItemCount = 4;
+const int previewItemCount = 3;
 
 const double homeListBottomPadding = 90;
 const double bottomToolbarMargin = 24;
@@ -29,7 +29,7 @@ const int maxItemDescriptionLength = 45;
 
 // SEARCH SETTINGS
 
-const double searchWidth = 200;
+const double searchWidth = 220;
 double get searchHeight => 40.0 * buttonScale;
 
 const List<String> reservedPrefixes = ['item:', 'desc:'];

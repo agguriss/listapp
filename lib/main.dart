@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as deleteConfirmationMath;
 
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:file_picker/file_picker.dart';

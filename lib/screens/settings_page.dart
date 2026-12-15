@@ -131,42 +131,455 @@ class _SettingsPageState extends State<SettingsPage> {
     );
   }
 
-  Future<void> _downloadBackup() async {
+  String _transferText(String en, String el) => greek(context) ? el : en;
+
+  void _transferNotice(String text) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  Future<Set<String>?> _chooseTransferLists(
+    List<MyList> lists,
+    List<ListGroup> groups, {
+    required bool importing,
+  }) {
+    final chosen = lists.map((list) => list.id).toSet();
+    final groupNames = {for (final group in groups) group.id: group.title};
+    final title = importing
+        ? _transferText('Import lists', 'Εισαγωγή λιστών')
+        : _transferText('Export lists', 'Εξαγωγή λιστών');
+    return showDialog<Set<String>>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, update) {
+          final colors = AppColors.of(context);
+          return AlertDialog(
+            title: Text(title),
+            content: SizedBox(
+              width: 440,
+              height: MediaQuery.sizeOf(context).height * 0.42,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    importing
+                        ? _transferText(
+                            'Import selected lists as new copies. Existing lists stay unchanged.',
+                            'Εισαγωγή επιλεγμένων λιστών ως νέα αντίγραφα. Οι υπάρχουσες λίστες παραμένουν ανέπαφες.',
+                          )
+                        : _transferText(
+                            'Select the lists to include in one JSON file.',
+                            'Επιλέξτε τις λίστες για ένα αρχείο JSON.',
+                          ),
+                    style: TextStyle(fontSize: 12, color: colors.muted),
+                  ),
+                  Row(
+                    children: [
+                      Expanded(child: Text('${chosen.length}/${lists.length}')),
+                      TextButton(
+                        onPressed: () => update(() {
+                          if (chosen.length == lists.length) {
+                            chosen.clear();
+                          } else {
+                            chosen.addAll(lists.map((list) => list.id));
+                          }
+                        }),
+                        child: Text(
+                          chosen.length == lists.length
+                              ? _transferText('Clear all', 'Αποεπιλογή όλων')
+                              : _transferText('Select all', 'Επιλογή όλων'),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const Divider(height: 1),
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: lists.length,
+                      itemBuilder: (context, index) {
+                        final list = lists[index];
+                        final groupName = groupNames[list.groupId];
+                        final location =
+                            groupName ??
+                            _transferText('My Lists', 'Οι λίστες μου');
+                        return CheckboxListTile(
+                          contentPadding: EdgeInsets.zero,
+                          value: chosen.contains(list.id),
+                          title: Text(
+                            list.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          subtitle: Text(
+                            '$location · ${list.items.length} ${_transferText('items', 'στοιχεία')}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          onChanged: (value) => update(() {
+                            if (value == true) {
+                              chosen.add(list.id);
+                            } else {
+                              chosen.remove(list.id);
+                            }
+                          }),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(tr(context, 'Cancel')),
+              ),
+              TextButton(
+                onPressed: chosen.isEmpty
+                    ? null
+                    : () =>
+                          Navigator.pop(dialogContext, Set<String>.of(chosen)),
+                child: Text(
+                  importing
+                      ? _transferText('Import', 'Εισαγωγή')
+                      : _transferText('Export', 'Εξαγωγή'),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _deleteAllData() async {
     if (_exporting) return;
+    final repo = widget.repository;
+    if (repo.lists.isEmpty && repo.groups.isEmpty) {
+      _transferNotice(
+        _transferText(
+          'No data to delete.',
+          'Δεν υπάρχουν δεδομένα για διαγραφή.',
+        ),
+      );
+      return;
+    }
     setState(() => _exporting = true);
     try {
-      final backup = createBackup(widget.repository);
-      final result = await FilePicker.saveFile(
-        fileName: backup.fileName,
-        bytes: backup.bytes,
-        mimeType: 'application/json',
-        dialogTitle: tr(context, 'Save backup'),
-      );
-      if (!mounted) return;
-      if (kIsWeb || result != null) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              kIsWeb
-                  ? tr(
-                      context,
-                      'Backup download requested. Check Downloads or Files.',
-                    )
-                  : tr(context, 'Backup saved.'),
+      final exportFirst = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(
+            _transferText('Delete all data?', 'Διαγραφή όλων των δεδομένων;'),
+          ),
+          content: Text(
+            _transferText(
+              'All lists, items, descriptions and groups will be permanently removed from this workspace. Export a full JSON backup first?',
+              'Όλες οι λίστες, τα στοιχεία, οι περιγραφές και οι ομάδες θα διαγραφούν οριστικά από αυτόν τον χώρο εργασίας. Θέλετε πρώτα να εξαγάγετε πλήρες αντίγραφο JSON;',
             ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(tr(context, 'Cancel')),
+            ),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(_transferText('Skip export', 'Χωρίς εξαγωγή')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(_transferText('Export first', 'Εξαγωγή πρώτα')),
+            ),
+          ],
+        ),
+      );
+      if (!mounted || exportFirst == null) return;
+      if (exportFirst) {
+        final backup = createBackup(repo);
+        if (backup.bytes.length > maxListTransferBytes) {
+          _transferNotice(
+            _transferText(
+              'Full backup exceeds the import limit. Delete cancelled. Export smaller batches first.',
+              'Το πλήρες αντίγραφο υπερβαίνει το όριο εισαγωγής. Η διαγραφή ακυρώθηκε. Εξαγάγετε πρώτα μικρότερες ομάδες λιστών.',
+            ),
+          );
+          return;
+        }
+        final result = await FilePicker.saveFile(
+          fileName: backup.fileName,
+          bytes: backup.bytes,
+          mimeType: 'application/json',
+          dialogTitle: _transferText(
+            'Export full backup',
+            'Εξαγωγή πλήρους αντιγράφου',
+          ),
+        );
+        if (!mounted) return;
+        if (!kIsWeb && (result == null || result.toString().isEmpty)) {
+          _transferNotice(
+            _transferText(
+              'Export cancelled. Nothing deleted.',
+              'Η εξαγωγή ακυρώθηκε. Δεν διαγράφηκε τίποτα.',
+            ),
+          );
+          return;
+        }
+      }
+      const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      final random = deleteConfirmationMath.Random.secure();
+      final code =
+          'DELETE-${List.generate(6, (_) => alphabet[random.nextInt(alphabet.length)]).join()}';
+      String typed = '';
+      bool deleting = false;
+      bool failed = false;
+      final deleted = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) => StatefulBuilder(
+          builder: (context, update) {
+            final danger = Theme.of(context).colorScheme.error;
+            return PopScope(
+              canPop: !deleting,
+              child: AlertDialog(
+                scrollable: true,
+                title: Text(
+                  _transferText('Confirm deletion', 'Επιβεβαίωση διαγραφής'),
+                ),
+                content: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (exportFirst && kIsWeb)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          _transferText(
+                            'Check Downloads or Files and verify your backup before continuing.',
+                            'Ελέγξτε τις Λήψεις ή τα Αρχεία και βεβαιωθείτε ότι αποθηκεύτηκε το αντίγραφο πριν συνεχίσετε.',
+                          ),
+                        ),
+                      ),
+                    Text(
+                      _transferText(
+                        'Type the following code exactly. This cannot be undone.',
+                        'Πληκτρολογήστε ακριβώς τον παρακάτω κωδικό. Η ενέργεια δεν αναιρείται.',
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      code,
+                      style: TextStyle(
+                        color: danger,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 18,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      enabled: !deleting,
+                      autocorrect: false,
+                      enableSuggestions: false,
+                      textCapitalization: TextCapitalization.characters,
+                      style: const TextStyle(fontSize: 16),
+                      decoration: InputDecoration(
+                        border: const OutlineInputBorder(),
+                        labelText: _transferText(
+                          'Confirmation code',
+                          'Κωδικός επιβεβαίωσης',
+                        ),
+                      ),
+                      onChanged: (value) => update(() {
+                        typed = value;
+                        failed = false;
+                      }),
+                    ),
+                    if (deleting) const LinearProgressIndicator(),
+                    if (failed)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text(
+                          _transferText(
+                            'Deletion could not be saved. Data restored in memory. Cancel and check Storage.',
+                            'Η διαγραφή δεν αποθηκεύτηκε. Τα δεδομένα επανήλθαν στη μνήμη. Ακυρώστε και ελέγξτε την αποθήκευση.',
+                          ),
+                          style: TextStyle(color: danger),
+                        ),
+                      ),
+                  ],
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: deleting
+                        ? null
+                        : () => Navigator.pop(dialogContext),
+                    child: Text(tr(context, 'Cancel')),
+                  ),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: danger,
+                      foregroundColor: Theme.of(context).colorScheme.onError,
+                    ),
+                    onPressed: deleting || typed != code
+                        ? null
+                        : () async {
+                            if (deleting || typed != code) return;
+                            update(() {
+                              deleting = true;
+                              failed = false;
+                            });
+                            final success = await repo.deleteAllListData();
+                            if (!dialogContext.mounted) return;
+                            if (success) {
+                              Navigator.pop(dialogContext, true);
+                            } else {
+                              update(() {
+                                deleting = false;
+                                failed = true;
+                              });
+                            }
+                          },
+                    child: Text(
+                      _transferText('Delete everything', 'Διαγραφή όλων'),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      );
+      if (mounted && deleted == true) {
+        _transferNotice(
+          _transferText(
+            'All lists and groups deleted.',
+            'Όλες οι λίστες και οι ομάδες διαγράφηκαν.',
           ),
         );
       }
     } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              tr(context, 'Could not export backup. Please try again.'),
-            ),
+      if (mounted)
+        _transferNotice(
+          _transferText(
+            'Could not complete the operation.',
+            'Η ενέργεια δεν ολοκληρώθηκε.',
           ),
         );
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  Future<void> _exportLists() async {
+    if (_exporting) return;
+    if (widget.repository.lists.isEmpty) {
+      _transferNotice(
+        _transferText(
+          'No lists to export.',
+          'Δεν υπάρχουν λίστες για εξαγωγή.',
+        ),
+      );
+      return;
+    }
+    setState(() => _exporting = true);
+    try {
+      final selected = await _chooseTransferLists(
+        widget.repository.lists,
+        widget.repository.groups,
+        importing: false,
+      );
+      if (!mounted || selected == null) return;
+      final export = createListExport(widget.repository, selected);
+      final result = await FilePicker.saveFile(
+        fileName: export.fileName,
+        bytes: export.bytes,
+        mimeType: 'application/json',
+        dialogTitle: _transferText('Export lists', 'Εξαγωγή λιστών'),
+      );
+      if (!mounted) return;
+      if (kIsWeb || result != null) {
+        _transferNotice(
+          kIsWeb
+              ? _transferText(
+                  'JSON download requested. Check Downloads or Files.',
+                  'Η λήψη JSON ζητήθηκε. Ελέγξτε τις Λήψεις ή τα Αρχεία.',
+                )
+              : _transferText(
+                  '${selected.length} lists exported.',
+                  'Εξήχθησαν ${selected.length} λίστες.',
+                ),
+        );
       }
+    } catch (_) {
+      if (mounted)
+        _transferNotice(
+          _transferText(
+            'Export failed. Try fewer lists or another location.',
+            'Η εξαγωγή απέτυχε. Δοκιμάστε λιγότερες λίστες ή άλλη τοποθεσία.',
+          ),
+        );
+    } finally {
+      if (mounted) setState(() => _exporting = false);
+    }
+  }
+
+  Future<void> _importLists() async {
+    if (_exporting) return;
+    setState(() => _exporting = true);
+    try {
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['json'],
+        dialogTitle: _transferText('Import lists', 'Εισαγωγή λιστών'),
+      );
+      if (!mounted || file == null) return;
+
+      final fileLength = await file.length();
+
+      if (fileLength != null && fileLength > maxListTransferBytes) {
+        throw const FormatException('File too large');
+      }
+      final transfer = decodeListTransfer(await file.readAsBytes());
+      if (!mounted) return;
+      if (transfer.lists.isEmpty) {
+        _transferNotice(
+          _transferText(
+            'This file contains no lists.',
+            'Το αρχείο δεν περιέχει λίστες.',
+          ),
+        );
+        return;
+      }
+      final selected = await _chooseTransferLists(
+        transfer.lists,
+        transfer.groups,
+        importing: true,
+      );
+      if (!mounted || selected == null) return;
+      final count = importListCopies(widget.repository, transfer, selected);
+      await widget.repository.save();
+      if (!mounted) return;
+      _transferNotice(
+        widget.repository.status.value == SaveStatus.saved
+            ? _transferText(
+                '$count lists imported.',
+                'Εισήχθησαν $count λίστες.',
+              )
+            : _transferText(
+                'Lists imported but not saved. Use Retry save; do not import again.',
+                'Οι λίστες εισήχθησαν αλλά δεν αποθηκεύτηκαν. Πατήστε επανάληψη αποθήκευσης, όχι νέα εισαγωγή.',
+              ),
+      );
+    } catch (_) {
+      if (mounted)
+        _transferNotice(
+          _transferText(
+            'Import failed. Choose a valid Phil\'s Lists JSON file (up to 20 MB).',
+            'Η εισαγωγή απέτυχε. Επιλέξτε έγκυρο αρχείο JSON της εφαρμογής (έως 20 MB).',
+          ),
+        );
     } finally {
       if (mounted) setState(() => _exporting = false);
     }
@@ -421,34 +834,94 @@ class _SettingsPageState extends State<SettingsPage> {
                   const SizedBox(height: 14),
                   StorageStatusCard(
                     repository: widget.repository,
-                    footer: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      leading: Icon(Icons.download_rounded, color: colors.ink),
-                      title: Text(
-                        tr(context, 'Download Backup'),
-                        style: TextStyle(
-                          color: colors.ink,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                      subtitle: Text(
-                        tr(context, 'Save all lists and settings as JSON'),
-                        style: TextStyle(color: colors.muted, fontSize: 12),
-                      ),
-                      trailing: _exporting
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : Icon(
-                              Icons.chevron_right_rounded,
-                              color: colors.muted,
+                    footer: Column(
+                      children: [
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(
+                            Icons.upload_file_rounded,
+                            color: colors.ink,
+                          ),
+                          title: Text(
+                            _transferText('Import lists', 'Εισαγωγή λιστών'),
+                            style: TextStyle(
+                              color: colors.ink,
+                              fontWeight: FontWeight.w500,
                             ),
-                      onTap: _exporting ? null : _downloadBackup,
+                          ),
+                          subtitle: Text(
+                            _transferText(
+                              'Select lists from a JSON file',
+                              'Επιλέξτε λίστες από αρχείο JSON',
+                            ),
+                            style: TextStyle(color: colors.muted, fontSize: 12),
+                          ),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            color: colors.muted,
+                          ),
+                          onTap: _exporting ? null : _importLists,
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(
+                            Icons.download_rounded,
+                            color: colors.ink,
+                          ),
+                          title: Text(
+                            _transferText('Export lists', 'Εξαγωγή λιστών'),
+                            style: TextStyle(
+                              color: colors.ink,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          subtitle: Text(
+                            _transferText(
+                              'Save selected lists as JSON',
+                              'Αποθηκεύστε επιλεγμένες λίστες σε JSON',
+                            ),
+                            style: TextStyle(color: colors.muted, fontSize: 12),
+                          ),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            color: colors.muted,
+                          ),
+                          onTap: _exporting ? null : _exportLists,
+                        ),
+                        const Divider(height: 1),
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(
+                            Icons.delete_forever_outlined,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                          title: Text(
+                            _transferText(
+                              'Delete all data',
+                              'Διαγραφή όλων των δεδομένων',
+                            ),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          subtitle: Text(
+                            _transferText(
+                              'Permanently remove every list and group',
+                              'Οριστική διαγραφή όλων των λιστών και ομάδων',
+                            ),
+                            style: TextStyle(color: colors.muted, fontSize: 12),
+                          ),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            color: colors.muted,
+                          ),
+                          onTap: _exporting ? null : _deleteAllData,
+                        ),
+                        if (_exporting)
+                          const LinearProgressIndicator(minHeight: 2),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 28),

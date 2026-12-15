@@ -133,81 +133,174 @@ class _HomePageState extends State<HomePage> {
   String? _selectedListId;
 
   bool _searchVisible = false;
-  String _searchQuery = '';
+  // Retained search v2: controller is the single source of truth.
+  String get _searchQuery => _searchController.text;
+  bool _searchHadFocus = false;
 
   // ═════════════════════════════════════
   // SEARCH LOGIC
   // ═════════════════════════════════════
 
   ListSearch get currentSearch {
-    return ListSearch.parse(_searchVisible ? _searchQuery : '');
+    return ListSearch.parse(_searchController.text);
   }
+
+  // Root search spans every list; group pages retain their local scope.
+  List<MyList> _searchScope(ListSearch search) {
+    if (widget.group == null && search.isActive) {
+      return widget.repository.lists;
+    }
+    return lists;
+  }
+
+  bool _containsEditableList(MyList list) =>
+      widget.repository.lists.contains(list) &&
+      (widget.group == null || list.groupId == widget.group!.id);
 
   List<MyList> get filteredLists {
     final search = currentSearch;
+    final scope = _searchScope(search);
+    final matchingGroupIds = <String>{};
+    if (widget.group == null && search.isActive) {
+      for (final group in _groups) {
+        if ((search.mode == SearchMode.list &&
+                group.title.toLowerCase().contains(search.term)) ||
+            (search.mode == SearchMode.description &&
+                group.description.toLowerCase().contains(search.term))) {
+          matchingGroupIds.add(group.id);
+        }
+      }
+    }
     final result = search.isActive
-        ? lists.where(search.matchesList).toList()
-        : List<MyList>.of(lists);
+        ? scope
+              .where(
+                (list) =>
+                    search.matchesList(list) ||
+                    matchingGroupIds.contains(list.groupId),
+              )
+              .toList()
+        : List<MyList>.of(scope);
 
     if (_listSortMode == _ListSortMode.defaultOrder) return result;
 
     final originalIndex = <String, int>{
-      for (int i = 0; i < lists.length; i++) lists[i].id: i,
+      for (int i = 0; i < scope.length; i++) scope[i].id: i,
     };
-
     result.sort((a, b) {
       final comparison = _listSortMode == _ListSortMode.alphabetical
           ? _compareNaturalTitles(a.title, b.title)
           : b.items.length.compareTo(a.items.length);
-
       return comparison != 0
           ? comparison
           : originalIndex[a.id]!.compareTo(originalIndex[b.id]!);
     });
-
     return result;
+  }
+
+  // Keep the search active while tapping or editing one of its results.
+  final Object _searchResultTapGroup = Object();
+
+  Widget _buildSearchResultCard(MyList list, Widget card) {
+    String? groupTitle;
+    if (widget.group == null &&
+        currentSearch.isActive &&
+        list.groupId != null) {
+      for (final group in _groups) {
+        if (group.id == list.groupId) {
+          groupTitle = group.title;
+          break;
+        }
+      }
+    }
+    final colors = AppColors.of(context);
+    return TapRegion(
+      groupId: _searchResultTapGroup,
+      child: groupTitle == null
+          ? card
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 0, 6, 5),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.folder_outlined,
+                        size: 15,
+                        color: colors.muted,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          groupTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(fontSize: 12, color: colors.muted),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                card,
+              ],
+            ),
+    );
   }
 
   void updateSearch(String value) {
     setState(() {
-      _searchQuery = value;
       _selectedListId = null;
     });
   }
 
   void clearSearch() {
     _searchController.clear();
-
     setState(() {
-      _searchQuery = '';
       _selectedListId = null;
     });
   }
 
   // SHOW OR HIDE SEARCH
 
+  @override
+  void initState() {
+    super.initState();
+    _searchFocusNode.addListener(_handleSearchFocusChange);
+  }
+
+  void _handleSearchFocusChange() {
+    if (!mounted) return;
+    final hasFocus = _searchFocusNode.hasFocus;
+    final lostFocus = _searchHadFocus && !hasFocus;
+    _searchHadFocus = hasFocus;
+    if (lostFocus && _searchVisible) {
+      _collapseSearch();
+    }
+  }
+
+  void _collapseSearch() {
+    if (!mounted || !_searchVisible) return;
+    // Hide the field only. Keep its controller and the filtered results alive.
+    _searchHadFocus = false;
+    setState(() => _searchVisible = false);
+    _searchFocusNode.unfocus();
+  }
+
   void toggleSearch() {
     if (_searchVisible) {
-      _searchFocusNode.unfocus();
-      _searchController.clear();
-
-      setState(() {
-        _searchVisible = false;
-        _searchQuery = '';
-        _selectedListId = null;
-      });
-    } else {
-      setState(() {
-        _searchVisible = true;
-        _selectedListId = null;
-      });
-
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted && _searchVisible) {
-          _searchFocusNode.requestFocus();
-        }
-      });
+      _collapseSearch();
+      return;
     }
+    _searchHadFocus = false;
+    setState(() {
+      _searchVisible = true;
+      _selectedListId = null;
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _searchVisible) {
+        _searchFocusNode.requestFocus();
+      }
+    });
   }
 
   // ═════════════════════════════════════
@@ -234,11 +327,11 @@ class _HomePageState extends State<HomePage> {
 
   // OPEN SETTINGS
 
-  void openSettings() {
+  Future<void> openSettings() async {
     _searchFocusNode.unfocus();
     clearSelection();
 
-    Navigator.of(context).push(
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (context) => SettingsPage(
           themeMode: widget.themeMode,
@@ -247,6 +340,7 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
     );
+    if (mounted) setState(() {});
   }
 
   // ═════════════════════════════════════
@@ -324,9 +418,7 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       if (group == null) {
         _groups.add(ListGroup(title: title, description: description));
-        _searchController.clear();
         _searchVisible = false;
-        _searchQuery = '';
       } else {
         group.title = title;
         group.description = description;
@@ -417,7 +509,7 @@ class _HomePageState extends State<HomePage> {
         ],
       ),
     );
-    if (!mounted || destination == null || !lists.contains(list)) return;
+    if (!mounted || destination == null || !_containsEditableList(list)) return;
     setState(() {
       widget.repository.moveListToGroup(
         list,
@@ -471,9 +563,7 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       widget.repository.moveListToGroup(chosen, group.id);
       _selectedListId = null;
-      _searchController.clear();
       _searchVisible = false;
-      _searchQuery = '';
     });
     widget.onDataChanged();
     _showListMovedNotice(chosen);
@@ -616,8 +706,6 @@ class _HomePageState extends State<HomePage> {
 
     if (validateListName(name) != null) return;
 
-    _searchController.clear();
-
     setState(() {
       widget.repository.lists.add(
         MyList(
@@ -628,7 +716,6 @@ class _HomePageState extends State<HomePage> {
       );
 
       _selectedListId = null;
-      _searchQuery = '';
       _searchVisible = false;
     });
 
@@ -758,7 +845,7 @@ class _HomePageState extends State<HomePage> {
       initialDescription: list.description,
     );
 
-    if (!mounted || result == null || !lists.contains(list)) {
+    if (!mounted || result == null || !_containsEditableList(list)) {
       return;
     }
 
@@ -995,7 +1082,7 @@ class _HomePageState extends State<HomePage> {
   Future<void> addItem(MyList list) async {
     final result = await showItemDialog();
 
-    if (!mounted || result == null || !lists.contains(list)) {
+    if (!mounted || result == null || !_containsEditableList(list)) {
       return;
     }
 
@@ -1018,7 +1105,7 @@ class _HomePageState extends State<HomePage> {
 
     if (!mounted ||
         result == null ||
-        !lists.contains(list) ||
+        !_containsEditableList(list) ||
         !list.items.contains(item)) {
       return;
     }
@@ -1037,7 +1124,9 @@ class _HomePageState extends State<HomePage> {
   // REMOVE ITEM
 
   void removeItem(MyList list, int index) {
-    if (!lists.contains(list) || index < 0 || index >= list.items.length) {
+    if (!_containsEditableList(list) ||
+        index < 0 ||
+        index >= list.items.length) {
       return;
     }
 
@@ -1059,6 +1148,7 @@ class _HomePageState extends State<HomePage> {
   void dispose() {
     _sortNoticeTimer?.cancel();
     _searchController.dispose();
+    _searchFocusNode.removeListener(_handleSearchFocusChange);
     _searchFocusNode.dispose();
     _scrollController.dispose();
 
@@ -1090,9 +1180,7 @@ class _HomePageState extends State<HomePage> {
         onTap: clearSelection,
         onChanged: updateSearch,
 
-        onSubmitted: (_) {
-          _searchFocusNode.unfocus();
-        },
+        onSubmitted: (_) => _collapseSearch(),
 
         style: TextStyle(
           fontSize: kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
@@ -1219,7 +1307,7 @@ class _HomePageState extends State<HomePage> {
 
   String _listGroupCountLabel(List<MyList> visibleLists, ListSearch search) {
     final isGreek = greek(context);
-    final listCount = lists.length;
+    final listCount = _searchScope(search).length;
     final listWord = isGreek
         ? (listCount == 1 ? 'λίστα' : 'λίστες')
         : (listCount == 1 ? 'list' : 'lists');
@@ -1263,8 +1351,8 @@ class _HomePageState extends State<HomePage> {
                 Text(
                   widget.group == null
                       ? tr(context, 'My Lists')
-                      : _groupText('Lists', 'Λίστες'),
-                  maxLines: 1,
+                      : '${tr(context, 'My Lists')} - ${widget.group!.title}',
+                  maxLines: widget.group == null ? 1 : 2,
                   overflow: TextOverflow.ellipsis,
 
                   style: TextStyle(
@@ -1288,16 +1376,15 @@ class _HomePageState extends State<HomePage> {
           ),
 
           const SizedBox(width: 8),
-          buildListSortButton(),
+          TapRegion(
+            groupId: _searchResultTapGroup,
+            child: buildListSortButton(),
+          ),
           const SizedBox(width: 8),
 
           // ANIMATED SEARCH CONTROL
           TapRegion(
-            onTapOutside: (_) {
-              if (_searchVisible) {
-                toggleSearch();
-              }
-            },
+            onTapOutside: (_) => _collapseSearch(),
 
             child: TweenAnimationBuilder<double>(
               tween: Tween<double>(end: _searchVisible ? 1.0 : 0.0),
@@ -1346,8 +1433,9 @@ class _HomePageState extends State<HomePage> {
                                   tooltip: 'Search lists and items',
 
                                   color: colors.ink,
-                                  backgroundColor: colors.softGrey,
-
+                                  backgroundColor: currentSearch.isActive
+                                      ? colors.searchHighlight
+                                      : colors.softGrey,
                                   size: 40,
                                   onPressed: toggleSearch,
                                 ),
@@ -1424,7 +1512,10 @@ class _HomePageState extends State<HomePage> {
     final colors = AppColors.of(context);
     final search = currentSearch;
     final visibleLists = filteredLists;
-    final visibleGroups = _visibleGroups(search);
+    // Group layout update: list-only search results.
+    final visibleGroups = search.isActive
+        ? <ListGroup>[]
+        : _visibleGroups(search);
 
     return Scaffold(
       backgroundColor: colors.background,
@@ -1447,13 +1538,11 @@ class _HomePageState extends State<HomePage> {
 
                       children: [
                         Text(
-                          widget.group == null
-                              ? appName
-                              : '${tr(context, 'My Lists')} - ${widget.group!.title}',
+                          appName,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: widget.group == null ? 28 : 20,
+                            fontSize: widget.group == null ? 28 : 24,
                             fontWeight: FontWeight.w700,
                             letterSpacing: -1,
                             color: colors.ink,
@@ -1579,7 +1668,10 @@ class _HomePageState extends State<HomePage> {
                                   return Padding(
                                     key: ValueKey<String>('group:${group.id}'),
                                     padding: const EdgeInsets.only(bottom: 16),
-                                    child: _buildGroupCard(group),
+                                    child: TapRegion(
+                                      groupId: _searchResultTapGroup,
+                                      child: _buildGroupCard(group),
+                                    ),
                                   );
                                 }
                                 final list =
@@ -1592,25 +1684,28 @@ class _HomePageState extends State<HomePage> {
                                   child: TapRegion(
                                     groupId: _selectionGroup,
 
-                                    child: ListCard(
-                                      list: list,
-                                      sortItemsAlphabetically:
-                                          _alphabeticalItemListIds.contains(
-                                            list.id,
-                                          ),
-                                      onToggleItemSorting: () =>
-                                          toggleItemSorting(list.id),
-                                      selected: _selectedListId == list.id,
-                                      search: search,
-                                      onSelect: () => selectList(list),
-                                      onRename: () => renameList(list),
-                                      onAddItem: () => addItem(list),
-                                      onDeleteList: () => deleteList(list),
-                                      onMoveList: () => _moveList(list),
-                                      onEditItem: (index) =>
-                                          editItem(list, index),
-                                      onRemoveItem: (index) =>
-                                          removeItem(list, index),
+                                    child: _buildSearchResultCard(
+                                      list,
+                                      ListCard(
+                                        list: list,
+                                        sortItemsAlphabetically:
+                                            _alphabeticalItemListIds.contains(
+                                              list.id,
+                                            ),
+                                        onToggleItemSorting: () =>
+                                            toggleItemSorting(list.id),
+                                        selected: _selectedListId == list.id,
+                                        search: search,
+                                        onSelect: () => selectList(list),
+                                        onRename: () => renameList(list),
+                                        onAddItem: () => addItem(list),
+                                        onDeleteList: () => deleteList(list),
+                                        onMoveList: () => _moveList(list),
+                                        onEditItem: (index) =>
+                                            editItem(list, index),
+                                        onRemoveItem: (index) =>
+                                            removeItem(list, index),
+                                      ),
                                     ),
                                   ),
                                 );
