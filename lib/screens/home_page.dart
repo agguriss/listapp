@@ -364,6 +364,22 @@ class _HomePageState extends State<HomePage> {
     widget.onDataChanged();
   }
 
+  void _showListMovedNotice(MyList list) {
+    var destinationTitle = _groupText('My Lists', 'Οι λίστες μου');
+    for (final group in _groups) {
+      if (group.id == list.groupId) {
+        destinationTitle = group.title;
+        break;
+      }
+    }
+    _showSortNotice(
+      _groupText(
+        '${list.title} moved to $destinationTitle',
+        '${list.title} μεταφέρθηκε στο «$destinationTitle»',
+      ),
+    );
+  }
+
   Future<void> _moveList(MyList list) async {
     _searchFocusNode.unfocus();
     final destination = await showDialog<String>(
@@ -410,6 +426,7 @@ class _HomePageState extends State<HomePage> {
       _selectedListId = null;
     });
     widget.onDataChanged();
+    _showListMovedNotice(list);
   }
 
   Future<void> _addExistingList() async {
@@ -459,6 +476,7 @@ class _HomePageState extends State<HomePage> {
       _searchQuery = '';
     });
     widget.onDataChanged();
+    _showListMovedNotice(chosen);
   }
 
   Future<void> _openAddMenu() async {
@@ -1199,6 +1217,27 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  String _listGroupCountLabel(List<MyList> visibleLists, ListSearch search) {
+    final isGreek = greek(context);
+    final listCount = lists.length;
+    final listWord = isGreek
+        ? (listCount == 1 ? 'λίστα' : 'λίστες')
+        : (listCount == 1 ? 'list' : 'lists');
+    final listLabel = search.isActive
+        ? '${visibleLists.length}/${listCount} $listWord'
+        : '$listCount $listWord';
+    if (widget.group != null) return listLabel;
+
+    final groupCount = _groups.length;
+    final groupWord = isGreek
+        ? (groupCount == 1 ? 'ομάδα' : 'ομάδες')
+        : (groupCount == 1 ? 'group' : 'groups');
+    final groupLabel = search.isActive
+        ? '${_visibleGroups(search).length}/$groupCount $groupWord'
+        : '$groupCount $groupWord';
+    return '$listLabel · $groupLabel';
+  }
+
   Widget buildListsHeader(List<MyList> visibleLists, ListSearch search) {
     final colors = AppColors.of(context);
     // Leave room for the sort button and title on narrow mobile screens.
@@ -1239,27 +1278,11 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(height: 1),
 
                 Text(
-                  search.isActive
-                      ? '${visibleLists.length} '
-                            'of ${lists.length} lists'
-                      : '${lists.length} '
-                            '${lists.length == 1 ? 'list' : 'lists'}',
-
+                  _listGroupCountLabel(visibleLists, search),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-
                   style: TextStyle(fontSize: 11, color: colors.muted),
                 ),
-                if (widget.group == null && _groups.isNotEmpty)
-                  Text(
-                    _groupText(
-                      '${_groups.length} ${_groups.length == 1 ? 'group' : 'groups'}',
-                      '${_groups.length} ${_groups.length == 1 ? 'ομάδα' : 'ομάδες'}',
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11, color: colors.muted),
-                  ),
               ],
             ),
           ),

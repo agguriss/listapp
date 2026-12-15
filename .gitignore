@@ -48,3 +48,5 @@ app.*.map.json
 .widget_preview/
 
 TODO
+*.ps1
+!build_pwa.ps1
