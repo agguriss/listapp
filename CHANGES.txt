@@ -1,3 +1,19 @@
+PHIL'S LISTS — 1.1-beta (2026-12-15)
+Web display version: w-1.1-beta
+Other platforms: 1.1-beta
+
+- List groups with descriptions and dedicated pages.
+- Move lists between groups, with counters and move notifications.
+- Sort lists by added order, name or item count; sort items by added order or name.
+- Natural alphabetical sorting with Greek, English and numeric support.
+- Global search across groups, with group location indicators.
+- Search highlight animation and retained filters when the search field closes.
+- Import and export selected lists as JSON, including group membership.
+- Delete all lists and groups with an export prompt and a random confirmation code.
+- Three-item previews for collapsed lists.
+- JetBrains Mono font, updated mobile scaling and removal of bottom fades.
+- Fixed unwanted search-field zoom on iOS PWA.
+
 PHIL'S LISTS — 1.0-beta (2026-12-13)
 Web display version: w-1.0-beta
 Other platforms: 1.0-beta

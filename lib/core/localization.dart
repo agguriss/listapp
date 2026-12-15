@@ -34,6 +34,22 @@ const _greek = <String, String>{
   'Patch notes': 'Σημειώσεις έκδοσης',
   'Close': 'Κλείσιμο',
   'Latest changes': 'Τελευταίες αλλαγές',
+  'List groups with descriptions and dedicated pages.':
+      'Ομάδες λιστών με περιγραφές και ξεχωριστές σελίδες.',
+  'Move lists between groups, with counters and move notifications.':
+      'Μεταφορά λιστών μεταξύ ομάδων, με μετρητές και ειδοποιήσεις μεταφοράς.',
+  'Sort lists by added order, name or item count; sort items by added order or name.': 'Ταξινόμηση λιστών κατά σειρά προσθήκης, όνομα ή αριθμό στοιχείων και στοιχείων κατά σειρά προσθήκης ή όνομα.',
+  'Natural alphabetical sorting with Greek, English and numeric support.': 'Φυσική αλφαβητική ταξινόμηση με υποστήριξη ελληνικών, αγγλικών και αριθμών.',
+  'Global search across groups, with group location indicators.':
+      'Καθολική αναζήτηση στις ομάδες, με ένδειξη της ομάδας κάθε λίστας.',
+  'Search highlight animation and retained filters when the search field closes.': 'Κίνηση επισήμανσης αποτελεσμάτων και διατήρηση φίλτρων όταν κλείνει το πεδίο αναζήτησης.',
+  'Import and export selected lists as JSON, including group membership.': 'Εισαγωγή και εξαγωγή επιλεγμένων λιστών σε JSON, μαζί με τη συμμετοχή τους σε ομάδες.',
+  'Delete all lists and groups with an export prompt and a random confirmation code.': 'Διαγραφή όλων των λιστών και ομάδων με προτροπή εξαγωγής και τυχαίο κωδικό επιβεβαίωσης.',
+  'Three-item previews for collapsed lists.':
+      'Προεπισκόπηση τριών στοιχείων στις κλειστές λίστες.',
+  'JetBrains Mono font, updated mobile scaling and removal of bottom fades.': 'Γραμματοσειρά JetBrains Mono, νέα κλίμακα για κινητά και κατάργηση των κάτω διαβαθμίσεων.',
+  'Fixed unwanted search-field zoom on iOS PWA.':
+      'Διόρθωση ανεπιθύμητης μεγέθυνσης του πεδίου αναζήτησης στο iOS PWA.',
   'Optional descriptions for lists and items.':
       'Προαιρετικές περιγραφές για λίστες και στοιχεία.',
   'Edit and delete items with a long press.':

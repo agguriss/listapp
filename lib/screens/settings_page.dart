@@ -76,8 +76,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       children: [
                         Text(
                           kIsWeb
-                              ? 'w-1.0-beta · 2026-12-13'
-                              : '1.0-beta · 2026-12-13',
+                              ? 'w-1.1-beta · 2026-12-15'
+                              : '1.1-beta · 2026-12-15',
                           style: TextStyle(color: colors.muted),
                         ),
                         const SizedBox(height: 12),
@@ -92,25 +92,48 @@ class _SettingsPageState extends State<SettingsPage> {
                         for (final note in [
                           tr(
                             context,
-                            'Optional descriptions for lists and items.',
+                            'List groups with descriptions and dedicated pages.',
                           ),
                           tr(
                             context,
-                            'Edit and delete items with a long press.',
+                            'Move lists between groups, with counters and move notifications.',
                           ),
                           tr(
                             context,
-                            'Search list names, item titles and descriptions.',
+                            'Sort lists by added order, name or item count; sort items by added order or name.',
                           ),
-                          tr(context, 'Local storage and JSON backup export.'),
                           tr(
                             context,
-                            'Installable web app with offline startup.',
+                            'Natural alphabetical sorting with Greek, English and numeric support.',
                           ),
-                          tr(context, 'English and Greek interface.'),
-                          tr(context, 'Light and dark themes.'),
-                          tr(context, 'Swipe right to return from Settings.'),
-                          tr(context, 'Patch notes available offline.'),
+                          tr(
+                            context,
+                            'Global search across groups, with group location indicators.',
+                          ),
+                          tr(
+                            context,
+                            'Search highlight animation and retained filters when the search field closes.',
+                          ),
+                          tr(
+                            context,
+                            'Import and export selected lists as JSON, including group membership.',
+                          ),
+                          tr(
+                            context,
+                            'Delete all lists and groups with an export prompt and a random confirmation code.',
+                          ),
+                          tr(
+                            context,
+                            'Three-item previews for collapsed lists.',
+                          ),
+                          tr(
+                            context,
+                            'JetBrains Mono font, updated mobile scaling and removal of bottom fades.',
+                          ),
+                          tr(
+                            context,
+                            'Fixed unwanted search-field zoom on iOS PWA.',
+                          ),
                         ])
                           Padding(
                             padding: const EdgeInsets.only(bottom: 10),
@@ -992,7 +1015,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               style: TextStyle(fontSize: 14, color: colors.ink),
                             ),
                             trailing: Text(
-                              kIsWeb ? 'w-1.0-beta' : '1.0-beta',
+                              kIsWeb ? 'w-1.1-beta' : '1.1-beta',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
