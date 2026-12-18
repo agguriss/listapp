@@ -648,6 +648,12 @@ class _ListCardState extends State<ListCard> {
 
     final hasHiddenItems = hiddenCount > 0;
 
+    final previewItems = [
+      for (int index = 0; index < previewCount; index++)
+        buildItem(orderedIndices[index]),
+    ];
+    Widget? extraItems;
+
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(end: expanded ? 1.0 : 0.0),
 
@@ -735,17 +741,16 @@ class _ListCardState extends State<ListCard> {
                       children: [
                         // FIRST FOUR ITEMS
 
-                        for (int index = 0; index < previewCount; index++)
-                          buildItem(orderedIndices[index]),
+                        ...previewItems,
 
                         // EXTRA ITEMS
                         // Expand and collapse smoothly.
-                        if (hasHiddenItems)
+                        if (hasHiddenItems && (expanded || progress > 0))
                           animatedSection(
                             progress: progress,
                             interactive: expanded,
 
-                            child: Column(
+                            child: extraItems ??= Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
 
                               children: [
@@ -764,7 +769,7 @@ class _ListCardState extends State<ListCard> {
                 ),
 
               // HIDDEN ITEM INDICATOR
-              if (hasHiddenItems)
+              if (hasHiddenItems && (!expanded || previewProgress > 0))
                 animatedSection(
                   progress: previewProgress,
                   interactive: !expanded,

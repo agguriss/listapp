@@ -37,7 +37,7 @@ double get searchHeight => 40.0 * buttonScale;
 // SPLASH SCREEN SETTINGS
 
 const Color splashBackground = Color(0xFF20242B);
-const Duration splashDuration = Duration(seconds: 2);
+const Duration splashDuration = Duration(milliseconds: 350);
 const double splashLogoSize = 160;
 
 const double mobileFontScale = 1.12;

@@ -68,7 +68,12 @@ class AppColors {
   }
 }
 
-ThemeData createTheme(bool dark) {
+final ThemeData _lightTheme = _buildTheme(false);
+final ThemeData _darkTheme = _buildTheme(true);
+
+ThemeData createTheme(bool dark) => dark ? _darkTheme : _lightTheme;
+
+ThemeData _buildTheme(bool dark) {
   final colors = dark ? AppColors.dark : AppColors.light;
 
   final brightness = dark ? Brightness.dark : Brightness.light;

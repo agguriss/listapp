@@ -1343,24 +1343,24 @@ class _HomePageState extends State<HomePage> {
   }
 
   // Results are independent rows, never expanded parent list cards.
-  List<Widget> _unifiedRows(ListSearch search) {
+  List<Widget Function()> _unifiedRows(ListSearch search) {
     final colors = AppColors.of(context);
     final groups = widget.group == null ? _groups : <ListGroup>[];
     final scope = _searchScope(search);
-    final groupRows = <Widget>[];
-    final listRows = <Widget>[];
-    final itemRows = <Widget>[];
-    final descriptionRows = <Widget>[];
+    final groupRows = <Widget Function()>[];
+    final listRows = <Widget Function()>[];
+    final itemRows = <Widget Function()>[];
+    final descriptionRows = <Widget Function()>[];
 
+    final groupNames = {
+      for (final group in _groups) group.id: group.displayTitle,
+    };
     String path(MyList list) {
-      for (final group in _groups) {
-        if (group.id == list.groupId)
-          return '${group.displayTitle} / ${list.displayTitle}';
-      }
-      return list.displayTitle;
+      final name = groupNames[list.groupId];
+      return name == null ? list.displayTitle : '$name / ${list.displayTitle}';
     }
 
-    Widget row(
+    Widget Function() row(
       String title,
       String subtitle,
       String location,
@@ -1368,7 +1368,7 @@ class _HomePageState extends State<HomePage> {
       VoidCallback? onTap,
       required VoidCallback onNavigate,
     }) {
-      return Padding(
+      return () => Padding(
         padding: const EdgeInsets.only(bottom: 8),
         child: TapRegion(
           groupId: _searchResultTapGroup,
@@ -1467,11 +1467,11 @@ class _HomePageState extends State<HomePage> {
         (titleMatch ? itemRows : descriptionRows).add(result);
       }
     }
-    final rows = <Widget>[];
-    void section(String en, String el, List<Widget> results) {
+    final rows = <Widget Function()>[];
+    void section(String en, String el, List<Widget Function()> results) {
       if (results.isEmpty) return;
       rows.add(
-        Padding(
+        () => Padding(
           padding: const EdgeInsets.symmetric(vertical: 10),
           child: Text(
             '${_groupText(en, el)} (${results.length})',
@@ -1524,7 +1524,7 @@ class _HomePageState extends State<HomePage> {
         controller: _scrollController,
         padding: const EdgeInsets.fromLTRB(18, 8, 18, homeListBottomPadding),
         itemCount: rows.length,
-        itemBuilder: (_, index) => rows[index],
+        itemBuilder: (_, index) => rows[index](),
       ),
     );
   }
@@ -1739,7 +1739,7 @@ class _HomePageState extends State<HomePage> {
   Widget _buildHomePage(BuildContext context) {
     final colors = AppColors.of(context);
     final search = currentSearch;
-    final visibleLists = filteredLists;
+    final visibleLists = search.isActive ? <MyList>[] : filteredLists;
     // Group layout update: list-only search results.
     final visibleGroups = search.isActive
         ? <ListGroup>[]

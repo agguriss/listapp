@@ -78,7 +78,7 @@ class _StorageBootstrapState extends State<StorageBootstrap> {
                             ),
                           ],
                         )
-                      : const CircularProgressIndicator(),
+                      : const SplashScreen(progress: 0.55),
                 ),
               ),
             ),
