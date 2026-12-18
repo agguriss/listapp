@@ -50,3 +50,4 @@ app.*.map.json
 TODO
 *.ps1
 !build_pwa.ps1
+tools/
