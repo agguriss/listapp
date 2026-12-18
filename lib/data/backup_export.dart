@@ -179,3 +179,110 @@ int importListCopies(
   repository.lists.addAll(copies);
   return copies.length;
 }
+
+// Resolve conflicts against a staged workspace; cancellation never mutates live data.
+// A null decision cancels the batch; -1 skips, -2 keeps both, >=0 replaces.
+typedef ImportDecision = Future<int?> Function(
+  String title,
+  bool isGroup,
+  List<String> candidates,
+);
+String _importName(String title) =>
+    title.trim().replaceAll(RegExp(r'\s+'), ' ').toLowerCase();
+int _nextDuplicate(Iterable<int> indices) =>
+    indices.fold<int>(0, (a, b) => a > b ? a : b) + 1;
+
+Future<int?> importWithConflicts(
+  LocalRepository repository,
+  ListTransfer transfer,
+  Set<String> selectedIds,
+  ImportDecision decide,
+) async {
+  final groups = List<ListGroup>.of(repository.groups);
+  final lists = List<MyList>.of(repository.lists);
+  final selected = transfer.lists
+      .where((l) => selectedIds.contains(l.id))
+      .toList();
+  final destinations = <String, String?>{};
+  for (final source in transfer.groups) {
+    if (!selected.any((l) => l.groupId == source.id)) continue;
+    final matches = groups
+        .where((g) => _importName(g.title) == _importName(source.title))
+        .toList();
+    final choice = matches.isEmpty
+        ? -2
+        : await decide(
+            source.title,
+            true,
+            matches.map((g) => g.displayTitle).toList(),
+          );
+    if (choice == null) return null;
+    if (choice == -1) {
+      destinations[source.id] = null;
+      continue;
+    }
+    final old = choice >= 0 ? matches[choice] : null;
+    final group = ListGroup(
+      id: old?.id,
+      title: source.title,
+      description: source.description,
+      duplicateIndex:
+          old?.duplicateIndex ??
+          _nextDuplicate(matches.map((g) => g.duplicateIndex)),
+    );
+    if (old != null) {
+      groups[groups.indexOf(old)] = group;
+      lists.removeWhere((l) => l.groupId == old.id);
+    } else {
+      groups.add(group);
+    }
+    destinations[source.id] = group.id;
+  }
+  var count = 0;
+  for (final source in selected) {
+    final destination = destinations[source.groupId];
+    if (source.groupId != null && destination == null) continue;
+    final matches = lists
+        .where(
+          (l) =>
+              l.groupId == destination &&
+              _importName(l.title) == _importName(source.title),
+        )
+        .toList();
+    final choice = matches.isEmpty
+        ? -2
+        : await decide(
+            source.title,
+            false,
+            matches.map((l) => l.displayTitle).toList(),
+          );
+    if (choice == null) return null;
+    if (choice == -1) continue;
+    final old = choice >= 0 ? matches[choice] : null;
+    final list = MyList(
+      id: old?.id,
+      groupId: destination,
+      title: source.title,
+      description: source.description,
+      duplicateIndex:
+          old?.duplicateIndex ??
+          _nextDuplicate(matches.map((l) => l.duplicateIndex)),
+      items: source.items
+          .map((i) => ListItem(title: i.title, description: i.description))
+          .toList(),
+    );
+    if (old != null) {
+      lists[lists.indexOf(old)] = list;
+    } else {
+      lists.add(list);
+    }
+    count++;
+  }
+  repository.groups
+    ..clear()
+    ..addAll(groups);
+  repository.lists
+    ..clear()
+    ..addAll(lists);
+  return count;
+}

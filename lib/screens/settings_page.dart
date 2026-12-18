@@ -168,7 +168,9 @@ class _SettingsPageState extends State<SettingsPage> {
     required bool importing,
   }) {
     final chosen = lists.map((list) => list.id).toSet();
-    final groupNames = {for (final group in groups) group.id: group.title};
+    final groupNames = {
+      for (final group in groups) group.id: group.displayTitle,
+    };
     final title = importing
         ? _transferText('Import lists', 'Εισαγωγή λιστών')
         : _transferText('Export lists', 'Εξαγωγή λιστών');
@@ -230,7 +232,7 @@ class _SettingsPageState extends State<SettingsPage> {
                           contentPadding: EdgeInsets.zero,
                           value: chosen.contains(list.id),
                           title: Text(
-                            list.title,
+                            list.displayTitle,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                           ),
@@ -548,6 +550,55 @@ class _SettingsPageState extends State<SettingsPage> {
     }
   }
 
+  Future<int?> _chooseImportConflict(
+    String title,
+    bool isGroup,
+    List<String> candidates,
+  ) async {
+    if (!mounted) return null;
+    return showDialog<int>(
+      context: context,
+      builder: (dialogContext) => SimpleDialog(
+        title: Text(_transferText('Duplicate: $title', 'Διπλότυπο: $title')),
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Text(
+              isGroup
+                  ? _transferText(
+                      'Replace deletes ALL existing lists in the chosen group, including those not selected for import.',
+                      'Η αντικατάσταση διαγράφει ΟΛΕΣ τις υπάρχουσες λίστες της ομάδας, ακόμη και όσες δεν επιλέχθηκαν για εισαγωγή.',
+                    )
+                  : _transferText(
+                      'Replace removes the existing list contents.',
+                      'Η αντικατάσταση διαγράφει το υπάρχον περιεχόμενο της λίστας.',
+                    ),
+            ),
+          ),
+          for (var i = 0; i < candidates.length; i++)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialogContext, i),
+              child: Text(
+                '${_transferText('Replace', 'Αντικατάσταση')}: ${candidates[i]}',
+              ),
+            ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialogContext, -2),
+            child: Text(_transferText('Keep both', 'Διατήρηση και των δύο')),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialogContext, -1),
+            child: Text(_transferText('Skip', 'Παράλειψη')),
+          ),
+          SimpleDialogOption(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(_transferText('Cancel import', 'Ακύρωση εισαγωγής')),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _importLists() async {
     if (_exporting) return;
     setState(() => _exporting = true);
@@ -581,7 +632,13 @@ class _SettingsPageState extends State<SettingsPage> {
         importing: true,
       );
       if (!mounted || selected == null) return;
-      final count = importListCopies(widget.repository, transfer, selected);
+      final count = await importWithConflicts(
+        widget.repository,
+        transfer,
+        selected,
+        _chooseImportConflict,
+      );
+      if (count == null || !mounted) return;
       await widget.repository.save();
       if (!mounted) return;
       _transferNotice(

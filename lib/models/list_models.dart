@@ -27,12 +27,16 @@ class MyList {
   final String id;
   String? groupId;
   String title;
+  int duplicateIndex;
+  String get displayTitle =>
+      duplicateIndex > 1 ? '$title ($duplicateIndex)' : title;
   String description;
   final List<ListItem> items;
 
   MyList({
     String? id,
     this.groupId,
+    this.duplicateIndex = 1,
     required this.title,
     this.description = '',
     List<ListItem>? items,
@@ -42,6 +46,7 @@ class MyList {
   factory MyList.fromJson(Map<String, dynamic> json) => MyList(
     id: json['id'] as String,
     groupId: json['groupId'] as String?,
+    duplicateIndex: (json['duplicateIndex'] as int?) ?? 1,
     title: json['title'] as String,
     description: (json['description'] as String?) ?? '',
     items: (json['items'] as List)
@@ -64,13 +69,21 @@ class MyList {
 class ListGroup {
   final String id;
   String title;
+  int duplicateIndex;
+  String get displayTitle =>
+      duplicateIndex > 1 ? '$title ($duplicateIndex)' : title;
   String description;
 
-  ListGroup({String? id, required this.title, this.description = ''})
-    : id = id ?? _uuid.v4();
+  ListGroup({
+    String? id,
+    required this.title,
+    this.description = '',
+    this.duplicateIndex = 1,
+  }) : id = id ?? _uuid.v4();
 
   factory ListGroup.fromJson(Map<String, dynamic> json) => ListGroup(
     id: json['id'] as String,
+    duplicateIndex: (json['duplicateIndex'] as int?) ?? 1,
     title: json['title'] as String,
     description: (json['description'] as String?) ?? '',
   );

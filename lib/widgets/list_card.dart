@@ -365,7 +365,7 @@ class _ListCardState extends State<ListCard> {
 
             children: [
               Text(
-                list.title,
+                list.displayTitle,
 
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,

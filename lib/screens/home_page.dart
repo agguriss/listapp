@@ -161,7 +161,7 @@ class _HomePageState extends State<HomePage> {
     final search = currentSearch;
     final scope = _searchScope(search);
     final result = search.isActive
-        ? scope.where((list) => search.matchesText(list.title)).toList()
+        ? scope.where((list) => search.matchesText(list.displayTitle)).toList()
         : List<MyList>.of(scope);
 
     if (_listSortMode == _ListSortMode.defaultOrder) return result;
@@ -190,7 +190,7 @@ class _HomePageState extends State<HomePage> {
         list.groupId != null) {
       for (final group in _groups) {
         if (group.id == list.groupId) {
-          groupTitle = group.title;
+          groupTitle = group.displayTitle;
           break;
         }
       }
@@ -342,7 +342,7 @@ class _HomePageState extends State<HomePage> {
     if (widget.group != null) return <ListGroup>[];
     final result = _groups.where((group) {
       if (!search.isActive) return true;
-      return search.matchesText(group.title);
+      return search.matchesText(group.displayTitle);
     }).toList();
     if (_listSortMode != _ListSortMode.defaultOrder) {
       final positions = <String, int>{
@@ -437,7 +437,7 @@ class _HomePageState extends State<HomePage> {
     var destinationTitle = _groupText('My Lists', 'Οι λίστες μου');
     for (final group in _groups) {
       if (group.id == list.groupId) {
-        destinationTitle = group.title;
+        destinationTitle = group.displayTitle;
         break;
       }
     }
@@ -467,7 +467,7 @@ class _HomePageState extends State<HomePage> {
             if (group.id != list.groupId)
               SimpleDialogOption(
                 onPressed: () => Navigator.pop(dialogContext, group.id),
-                child: Text(group.title),
+                child: Text(group.displayTitle),
               ),
           if (_groups.isEmpty && list.groupId == null)
             Padding(
@@ -527,7 +527,7 @@ class _HomePageState extends State<HomePage> {
           for (final list in candidates)
             SimpleDialogOption(
               onPressed: () => Navigator.pop(dialogContext, list),
-              child: Text(list.title),
+              child: Text(list.displayTitle),
             ),
           SimpleDialogOption(
             onPressed: () => Navigator.pop(dialogContext),
@@ -612,7 +612,7 @@ class _HomePageState extends State<HomePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      group.title,
+                      group.displayTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1288,9 +1288,10 @@ class _HomePageState extends State<HomePage> {
 
     String path(MyList list) {
       for (final group in _groups) {
-        if (group.id == list.groupId) return '${group.title} / ${list.title}';
+        if (group.id == list.groupId)
+          return '${group.displayTitle} / ${list.displayTitle}';
       }
-      return list.title;
+      return list.displayTitle;
     }
 
     Widget row(
@@ -1332,10 +1333,10 @@ class _HomePageState extends State<HomePage> {
     }
 
     for (final group in groups) {
-      if (search.matchesText(group.title)) {
+      if (search.matchesText(group.displayTitle)) {
         groupRows.add(
           row(
-            group.title,
+            group.displayTitle,
             group.description,
             '',
             Icons.folder_outlined,
@@ -1345,7 +1346,7 @@ class _HomePageState extends State<HomePage> {
       } else if (search.matchesText(group.description)) {
         descriptionRows.add(
           row(
-            group.title,
+            group.displayTitle,
             group.description,
             '',
             Icons.folder_outlined,
@@ -1355,10 +1356,10 @@ class _HomePageState extends State<HomePage> {
       }
     }
     for (final list in scope) {
-      if (search.matchesText(list.title)) {
+      if (search.matchesText(list.displayTitle)) {
         listRows.add(
           row(
-            list.title,
+            list.displayTitle,
             list.description,
             path(list),
             Icons.list_alt_rounded,
@@ -1368,7 +1369,7 @@ class _HomePageState extends State<HomePage> {
       } else if (search.matchesText(list.description)) {
         descriptionRows.add(
           row(
-            list.title,
+            list.displayTitle,
             list.description,
             path(list),
             Icons.list_alt_rounded,
@@ -1497,7 +1498,7 @@ class _HomePageState extends State<HomePage> {
                 Text(
                   widget.group == null
                       ? tr(context, 'My Lists')
-                      : '${tr(context, 'My Lists')} - ${widget.group!.title}',
+                      : '${tr(context, 'My Lists')} - ${widget.group!.displayTitle}',
                   maxLines: widget.group == null ? 1 : 2,
                   overflow: TextOverflow.ellipsis,
 

@@ -119,8 +119,17 @@ class LocalRepository {
       'schema': groups.isEmpty ? 1 : 2,
       'theme': this.themeName,
       'language': languageName,
-      'groups': groups.map((group) => group.toJson()).toList(),
-      'lists': lists.map((list) => list.toJson()).toList(),
+      'groups': groups
+          .map(
+            (group) =>
+                (group.toJson()..['duplicateIndex'] = group.duplicateIndex),
+          )
+          .toList(),
+      'lists': lists
+          .map(
+            (list) => (list.toJson()..['duplicateIndex'] = list.duplicateIndex),
+          )
+          .toList(),
     });
     final revision = ++_revision;
     status.value = SaveStatus.saving;
