@@ -7,6 +7,9 @@ class HomePage extends StatefulWidget {
   final LocalRepository repository;
   final ListGroup? group;
   final VoidCallback onDataChanged;
+  final MyList? navigationList;
+  final ListItem? navigationItem;
+  final bool highlightGroup;
 
   const HomePage({
     super.key,
@@ -14,6 +17,9 @@ class HomePage extends StatefulWidget {
     required this.language,
     required this.repository,
     this.group,
+    this.navigationList,
+    this.navigationItem,
+    this.highlightGroup = false,
     required this.onDataChanged,
   });
 
@@ -229,7 +235,8 @@ class _HomePageState extends State<HomePage> {
   }
 
   void updateSearch(String value) {
-    setState(() {});
+    _navigationGeneration++;
+    setState(() => _navigationBlink = false);
   }
 
   void clearSearch() {
@@ -243,6 +250,17 @@ class _HomePageState extends State<HomePage> {
   void initState() {
     super.initState();
     _searchFocusNode.addListener(_handleSearchFocusChange);
+    if (widget.navigationList != null || widget.highlightGroup) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await Future<void>.delayed(const Duration(milliseconds: 350));
+        if (!mounted) return;
+        if (widget.navigationList != null) {
+          await _revealResult(widget.navigationList!, widget.navigationItem);
+        } else {
+          await _blinkResult();
+        }
+      });
+    }
   }
 
   void _handleSearchFocusChange() {
@@ -343,7 +361,102 @@ class _HomePageState extends State<HomePage> {
     return result;
   }
 
-  Future<void> _openGroup(ListGroup group) async {
+  final GlobalKey _navigationListKey = GlobalKey();
+  final GlobalKey _navigationItemKey = GlobalKey();
+  String? _navigationListId;
+  String? _navigationItemId;
+  bool _navigationBlink = false;
+  int _navigationGeneration = 0;
+
+  Future<void> _blinkResult() async {
+    if (!mounted) return;
+    final generation = _navigationGeneration;
+    setState(() => _navigationBlink = true);
+    await Future<void>.delayed(const Duration(milliseconds: 260));
+    if (mounted && generation == _navigationGeneration) {
+      setState(() => _navigationBlink = false);
+    }
+  }
+
+  Future<void> _navigateResult(MyList list, [ListItem? item]) async {
+    if (!widget.repository.lists.contains(list)) return;
+    if (list.groupId != widget.group?.id) {
+      for (final group in _groups) {
+        if (group.id == list.groupId) {
+          await _openGroup(group, navigationList: list, navigationItem: item);
+          return;
+        }
+      }
+      return;
+    }
+    await _revealResult(list, item);
+  }
+
+  Future<void> _revealResult(MyList list, ListItem? item) async {
+    if (!mounted || !lists.contains(list)) return;
+    final generation = ++_navigationGeneration;
+    bool active() =>
+        mounted &&
+        generation == _navigationGeneration &&
+        !currentSearch.isActive;
+    _searchFocusNode.unfocus();
+    setState(() {
+      _searchController.clear();
+      _searchVisible = false;
+      _navigationListId = list.id;
+      _navigationItemId = item?.id;
+      _navigationBlink = false;
+      _expandedListIds.add(list.id);
+    });
+    await WidgetsBinding.instance.endOfFrame;
+    if (!active() || !_scrollController.hasClients) return;
+    // The destination may not be built yet in the lazy ListView.
+    // Walk the viewport from the start until the target card is mounted.
+    _scrollController.jumpTo(0);
+    await WidgetsBinding.instance.endOfFrame;
+    final deadline = DateTime.now().add(const Duration(seconds: 20));
+    while (active() &&
+        _scrollController.hasClients &&
+        _navigationListKey.currentContext == null &&
+        DateTime.now().isBefore(deadline)) {
+      final position = _scrollController.position;
+      final next = (position.pixels + position.viewportDimension * 0.8)
+          .clamp(position.minScrollExtent, position.maxScrollExtent)
+          .toDouble();
+      if (next <= position.pixels) break;
+      _scrollController.jumpTo(next);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    if (!active()) return;
+    await Future<void>.delayed(listFocusDuration);
+    if (!active()) return;
+    final target = item == null
+        ? _navigationListKey.currentContext
+        : _navigationItemKey.currentContext;
+    if (target == null) {
+      _showSortNotice(
+        _groupText(
+          'Result could not be located',
+          'Δεν βρέθηκε η θέση του αποτελέσματος',
+        ),
+      );
+      return;
+    }
+    await Scrollable.ensureVisible(
+      target,
+      alignment: 0.15,
+      duration: const Duration(milliseconds: 350),
+      curve: Curves.easeInOut,
+    );
+    if (active()) await _blinkResult();
+  }
+
+  Future<void> _openGroup(
+    ListGroup group, {
+    MyList? navigationList,
+    ListItem? navigationItem,
+    bool highlightGroup = false,
+  }) async {
     _searchFocusNode.unfocus();
     if (!_groups.contains(group)) return;
     await Navigator.of(context).push<void>(
@@ -354,6 +467,9 @@ class _HomePageState extends State<HomePage> {
           repository: widget.repository,
           onDataChanged: widget.onDataChanged,
           group: group,
+          navigationList: navigationList,
+          navigationItem: navigationItem,
+          highlightGroup: highlightGroup,
         ),
       ),
     );
@@ -1250,6 +1366,7 @@ class _HomePageState extends State<HomePage> {
       String location,
       IconData icon, {
       VoidCallback? onTap,
+      required VoidCallback onNavigate,
     }) {
       return Padding(
         padding: const EdgeInsets.only(bottom: 8),
@@ -1275,6 +1392,11 @@ class _HomePageState extends State<HomePage> {
                     ),
                 ],
               ),
+              trailing: IconButton(
+                tooltip: _groupText('Go to result', 'Μετάβαση στο αποτέλεσμα'),
+                icon: Icon(Icons.arrow_forward_rounded, color: colors.ink),
+                onPressed: onNavigate,
+              ),
               onTap: onTap,
             ),
           ),
@@ -1291,6 +1413,7 @@ class _HomePageState extends State<HomePage> {
             '',
             Icons.folder_outlined,
             onTap: () => _openGroup(group),
+            onNavigate: () => _openGroup(group, highlightGroup: true),
           ),
         );
       } else if (search.matchesText(group.description)) {
@@ -1301,6 +1424,7 @@ class _HomePageState extends State<HomePage> {
             '',
             Icons.folder_outlined,
             onTap: () => _openGroup(group),
+            onNavigate: () => _openGroup(group, highlightGroup: true),
           ),
         );
       }
@@ -1314,6 +1438,7 @@ class _HomePageState extends State<HomePage> {
             path(list),
             Icons.list_alt_rounded,
             onTap: () => renameList(list),
+            onNavigate: () => _navigateResult(list),
           ),
         );
       } else if (search.matchesText(list.description)) {
@@ -1324,6 +1449,7 @@ class _HomePageState extends State<HomePage> {
             path(list),
             Icons.list_alt_rounded,
             onTap: () => renameList(list),
+            onNavigate: () => _navigateResult(list),
           ),
         );
       }
@@ -1336,6 +1462,7 @@ class _HomePageState extends State<HomePage> {
           path(list),
           Icons.notes_rounded,
           onTap: () => editItem(list, list.items.indexOf(item)),
+          onNavigate: () => _navigateResult(list, item),
         );
         (titleMatch ? itemRows : descriptionRows).add(result);
       }
@@ -1689,7 +1816,13 @@ class _HomePageState extends State<HomePage> {
             ),
 
             // MY LISTS HEADER AND SEARCH
-            buildListsHeader(visibleLists, search),
+            _NavigationFlash(
+              active:
+                  widget.highlightGroup &&
+                  _navigationListId == null &&
+                  _navigationBlink,
+              child: buildListsHeader(visibleLists, search),
+            ),
             StorageErrorBanner(repository: widget.repository),
 
             // SCROLLABLE LIST AREA
@@ -1786,6 +1919,21 @@ class _HomePageState extends State<HomePage> {
                                     list,
                                     ListCard(
                                       list: list,
+                                      navigationHeaderKey:
+                                          _navigationListId == list.id
+                                          ? _navigationListKey
+                                          : null,
+                                      navigationItemKey:
+                                          _navigationListId == list.id
+                                          ? _navigationItemKey
+                                          : null,
+                                      navigationItemId:
+                                          _navigationListId == list.id
+                                          ? _navigationItemId
+                                          : null,
+                                      navigationBlink:
+                                          _navigationListId == list.id &&
+                                          _navigationBlink,
                                       sortItemsAlphabetically:
                                           _alphabeticalItemListIds.contains(
                                             list.id,

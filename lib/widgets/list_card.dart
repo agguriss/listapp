@@ -5,6 +5,10 @@ class ListCard extends StatefulWidget {
   final bool sortItemsAlphabetically;
   final VoidCallback onToggleItemSorting;
   final bool selected;
+  final GlobalKey? navigationHeaderKey;
+  final GlobalKey? navigationItemKey;
+  final String? navigationItemId;
+  final bool navigationBlink;
 
   final ListSearch search;
 
@@ -23,6 +27,10 @@ class ListCard extends StatefulWidget {
     required this.sortItemsAlphabetically,
     required this.onToggleItemSorting,
     required this.selected,
+    this.navigationHeaderKey,
+    this.navigationItemKey,
+    this.navigationItemId,
+    this.navigationBlink = false,
     required this.search,
     required this.onSelect,
     required this.onRename,
@@ -113,176 +121,182 @@ class _ListCardState extends State<ListCard> {
 
       onTapOutside: itemSelected ? (_) => clearItemSelection() : null,
 
-      child: Material(
-        color: Colors.transparent,
-        borderRadius: BorderRadius.circular(8),
+      child: _NavigationFlash(
+        key: widget.navigationItemId == item.id
+            ? widget.navigationItemKey
+            : null,
+        active: widget.navigationBlink && widget.navigationItemId == item.id,
+        child: Material(
+          color: Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
 
-        child: _SearchMatchPulseInk(
-          matched: searchMatched,
-          baseColor: itemSelected ? colors.softGrey : Colors.transparent,
-          highlightColor: colors.searchHighlight,
-          borderColor: itemSelected
-              ? colors.selectedBorder
-              : Colors.transparent,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(8),
+          child: _SearchMatchPulseInk(
+            matched: searchMatched,
+            baseColor: itemSelected ? colors.softGrey : Colors.transparent,
+            highlightColor: colors.searchHighlight,
+            borderColor: itemSelected
+                ? colors.selectedBorder
+                : Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
 
-            hoverColor: colors.softGrey.withValues(
-              alpha: searchMatched ? 0.18 : 0.65,
-            ),
+              hoverColor: colors.softGrey.withValues(
+                alpha: searchMatched ? 0.18 : 0.65,
+              ),
 
-            highlightColor: Colors.transparent,
-            splashColor: Colors.transparent,
+              highlightColor: Colors.transparent,
+              splashColor: Colors.transparent,
 
-            mouseCursor: SystemMouseCursors.click,
+              mouseCursor: SystemMouseCursors.click,
 
-            // NORMAL CLICK
-            onTap: () {
-              clearItemSelection();
-            },
+              // NORMAL CLICK
+              onTap: () {
+                clearItemSelection();
+              },
 
-            // CLICK-HOLD SELECTION
-            onLongPress: () {
-              selectItem(index);
-            },
+              // CLICK-HOLD SELECTION
+              onLongPress: () {
+                selectItem(index);
+              },
 
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
 
-              children: [
-                // ITEM TITLE AND DESCRIPTION
+                children: [
+                  // ITEM TITLE AND DESCRIPTION
 
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 8,
-                    ),
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 8,
+                      ),
 
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
 
-                      mainAxisSize: MainAxisSize.min,
+                        mainAxisSize: MainAxisSize.min,
 
-                      children: [
-                        // ITEM TITLE
+                        children: [
+                          // ITEM TITLE
 
-                        Text(
-                          item.title,
+                          Text(
+                            item.title,
 
-                          maxLines: widget.selected ? null : 1,
-                          softWrap: widget.selected,
-                          overflow: widget.selected
-                              ? TextOverflow.clip
-                              : TextOverflow.ellipsis,
+                            maxLines: widget.selected ? null : 1,
+                            softWrap: widget.selected,
+                            overflow: widget.selected
+                                ? TextOverflow.clip
+                                : TextOverflow.ellipsis,
 
-                          style: TextStyle(
-                            fontSize: itemTitleSize,
-                            fontWeight: FontWeight.w500,
-                            height: itemTitleLineHeight,
-                            color: colors.ink,
+                            style: TextStyle(
+                              fontSize: itemTitleSize,
+                              fontWeight: FontWeight.w500,
+                              height: itemTitleLineHeight,
+                              color: colors.ink,
+                            ),
                           ),
-                        ),
 
-                        // ALWAYS RESERVE DESCRIPTION SPACE
-                        const SizedBox(height: itemDescriptionSpacing),
+                          // ALWAYS RESERVE DESCRIPTION SPACE
+                          const SizedBox(height: itemDescriptionSpacing),
 
-                        Text(
-                          item.description.isEmpty
-                              ? '\u00A0'
-                              : item.description,
+                          Text(
+                            item.description.isEmpty
+                                ? '\u00A0'
+                                : item.description,
 
-                          maxLines: widget.selected ? null : 1,
-                          softWrap: widget.selected,
-                          overflow: widget.selected
-                              ? TextOverflow.clip
-                              : TextOverflow.ellipsis,
+                            maxLines: widget.selected ? null : 1,
+                            softWrap: widget.selected,
+                            overflow: widget.selected
+                                ? TextOverflow.clip
+                                : TextOverflow.ellipsis,
 
-                          style: TextStyle(
-                            fontSize: itemDescriptionSize,
-                            fontWeight: FontWeight.w400,
-                            height: itemDescriptionLineHeight,
-                            color: colors.muted,
+                            style: TextStyle(
+                              fontSize: itemDescriptionSize,
+                              fontWeight: FontWeight.w400,
+                              height: itemDescriptionLineHeight,
+                              color: colors.muted,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
-                ),
 
-                // ANIMATED ITEM ACTION BUTTONS
-                TweenAnimationBuilder<double>(
-                  tween: Tween<double>(end: itemSelected ? 1.0 : 0.0),
+                  // ANIMATED ITEM ACTION BUTTONS
+                  TweenAnimationBuilder<double>(
+                    tween: Tween<double>(end: itemSelected ? 1.0 : 0.0),
 
-                  duration: animationDuration,
-                  curve: Curves.easeInOutCubic,
+                    duration: animationDuration,
+                    curve: Curves.easeInOutCubic,
 
-                  builder: (context, value, child) {
-                    return ClipRect(
-                      child: Align(
-                        alignment: Alignment.centerRight,
-                        widthFactor: value,
+                    builder: (context, value, child) {
+                      return ClipRect(
+                        child: Align(
+                          alignment: Alignment.centerRight,
+                          widthFactor: value,
 
-                        child: Opacity(
-                          opacity: value,
+                          child: Opacity(
+                            opacity: value,
 
-                          child: IgnorePointer(
-                            ignoring: !itemSelected,
+                            child: IgnorePointer(
+                              ignoring: !itemSelected,
 
-                            child: ExcludeSemantics(
-                              excluding: !itemSelected,
-                              child: child,
+                              child: ExcludeSemantics(
+                                excluding: !itemSelected,
+                                child: child,
+                              ),
                             ),
                           ),
                         ),
+                      );
+                    },
+
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 4),
+
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+
+                        children: [
+                          // EDIT ITEM
+
+                          ActionButton(
+                            icon: Icons.edit_outlined,
+                            tooltip: tr(context, 'Edit item'),
+
+                            color: colors.ink,
+                            backgroundColor: colors.border,
+
+                            size: 28,
+
+                            onPressed: () {
+                              editSelectedItem(index);
+                            },
+                          ),
+
+                          const SizedBox(width: 6),
+
+                          // DELETE ITEM
+                          ActionButton(
+                            icon: Icons.close_rounded,
+                            tooltip: tr(context, 'Remove item'),
+
+                            color: colors.danger,
+                            backgroundColor: colors.dangerBackground,
+
+                            size: 28,
+
+                            onPressed: () {
+                              deleteItem(index);
+                            },
+                          ),
+                        ],
                       ),
-                    );
-                  },
-
-                  child: Padding(
-                    padding: const EdgeInsets.only(right: 4),
-
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-
-                      children: [
-                        // EDIT ITEM
-
-                        ActionButton(
-                          icon: Icons.edit_outlined,
-                          tooltip: tr(context, 'Edit item'),
-
-                          color: colors.ink,
-                          backgroundColor: colors.border,
-
-                          size: 28,
-
-                          onPressed: () {
-                            editSelectedItem(index);
-                          },
-                        ),
-
-                        const SizedBox(width: 6),
-
-                        // DELETE ITEM
-                        ActionButton(
-                          icon: Icons.close_rounded,
-                          tooltip: tr(context, 'Remove item'),
-
-                          color: colors.danger,
-                          backgroundColor: colors.dangerBackground,
-
-                          size: 28,
-
-                          onPressed: () {
-                            deleteItem(index);
-                          },
-                        ),
-                      ],
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -683,7 +697,13 @@ class _ListCardState extends State<ListCard> {
                     clearItemSelection();
                     widget.onSelect();
                   },
-                  child: buildHeader(),
+                  child: _NavigationFlash(
+                    key: widget.navigationHeaderKey,
+                    active:
+                        widget.navigationBlink &&
+                        widget.navigationItemId == null,
+                    child: buildHeader(),
+                  ),
                 ),
               ),
               if (widget.selected && widget.onMoveList != null)
@@ -868,6 +888,35 @@ class _SearchMatchPulseInkState extends State<_SearchMatchPulseInk>
           child: child,
         );
       },
+    );
+  }
+}
+
+// A single transient highlight, independent of the retained search query.
+class _NavigationFlash extends StatelessWidget {
+  final bool active;
+  final Widget child;
+  const _NavigationFlash({
+    super.key,
+    required this.active,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: active ? 0.55 : 0.0),
+      duration: const Duration(milliseconds: 180),
+      child: child,
+      builder: (context, strength, child) => DecoratedBox(
+        position: DecorationPosition.foreground,
+        decoration: BoxDecoration(
+          color: AppColors.of(context).searchHighlight
+              .withValues(alpha: strength),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: child,
+      ),
     );
   }
 }
