@@ -171,9 +171,11 @@ class _ListCardState extends State<ListCard> {
                         Text(
                           item.title,
 
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
+                          maxLines: widget.selected ? null : 1,
+                          softWrap: widget.selected,
+                          overflow: widget.selected
+                              ? TextOverflow.clip
+                              : TextOverflow.ellipsis,
 
                           style: TextStyle(
                             fontSize: itemTitleSize,
@@ -191,9 +193,11 @@ class _ListCardState extends State<ListCard> {
                               ? '\u00A0'
                               : item.description,
 
-                          maxLines: 1,
-                          softWrap: false,
-                          overflow: TextOverflow.ellipsis,
+                          maxLines: widget.selected ? null : 1,
+                          softWrap: widget.selected,
+                          overflow: widget.selected
+                              ? TextOverflow.clip
+                              : TextOverflow.ellipsis,
 
                           style: TextStyle(
                             fontSize: itemDescriptionSize,
@@ -355,20 +359,20 @@ class _ListCardState extends State<ListCard> {
     final colors = AppColors.of(context);
     final list = widget.list;
 
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // LIST TITLE AND ITEM COUNT
-
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-
-            children: [
-              Text(
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Text(
                 list.displayTitle,
 
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                maxLines: widget.selected ? null : 1,
+                overflow: widget.selected
+                    ? TextOverflow.clip
+                    : TextOverflow.ellipsis,
 
                 style: TextStyle(
                   fontSize: 17,
@@ -377,110 +381,105 @@ class _ListCardState extends State<ListCard> {
                   letterSpacing: -0.3,
                 ),
               ),
+            ),
+            // HEADER BUTTONS APPEAR ONLY
+            // WHEN MANUALLY FOCUSED.
+            TweenAnimationBuilder<double>(
+              tween: Tween<double>(end: widget.selected ? 1.0 : 0.0),
 
-              if (list.description.trim().isNotEmpty) ...[
-                const SizedBox(height: 4),
+              duration: listFocusDuration,
+              curve: Curves.easeInOutCubic,
 
-                Text(
-                  list.description.trim(),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: colors.muted,
-                    height: 1.25,
-                  ),
-                ),
-              ],
+              builder: (context, progress, child) {
+                return ClipRect(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    widthFactor: progress,
 
-              const SizedBox(height: 3),
+                    child: Opacity(
+                      opacity: progress,
 
-              Text(
-                greek(context)
-                    ? '${list.items.length} ${list.items.length == 1 ? 'στοιχείο' : 'στοιχεία'}'
-                    : '${list.items.length} ${list.items.length == 1 ? 'item' : 'items'}',
+                      child: IgnorePointer(
+                        ignoring: !widget.selected,
 
-                style: TextStyle(fontSize: 12, color: colors.muted),
-              ),
-            ],
-          ),
-        ),
-
-        // HEADER BUTTONS APPEAR ONLY
-        // WHEN MANUALLY FOCUSED.
-        TweenAnimationBuilder<double>(
-          tween: Tween<double>(end: widget.selected ? 1.0 : 0.0),
-
-          duration: listFocusDuration,
-          curve: Curves.easeInOutCubic,
-
-          builder: (context, progress, child) {
-            return ClipRect(
-              child: Align(
-                alignment: Alignment.centerRight,
-                widthFactor: progress,
-
-                child: Opacity(
-                  opacity: progress,
-
-                  child: IgnorePointer(
-                    ignoring: !widget.selected,
-
-                    child: ExcludeSemantics(
-                      excluding: !widget.selected,
-                      child: child,
+                        child: ExcludeSemantics(
+                          excluding: !widget.selected,
+                          child: child,
+                        ),
+                      ),
                     ),
                   ),
-                ),
+                );
+              },
+
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+
+                children: [
+                  // 1. RENAME LIST
+
+                  buildItemSortButton(),
+                  const SizedBox(width: 6),
+                  ActionButton(
+                    icon: Icons.edit_outlined,
+                    tooltip: tr(context, 'Rename list'),
+
+                    color: colors.ink,
+                    backgroundColor: colors.softGrey,
+
+                    onPressed: widget.onRename,
+                  ),
+
+                  const SizedBox(width: 6),
+
+                  // 2. ADD ITEM
+                  ActionButton(
+                    icon: Icons.add_rounded,
+                    tooltip: tr(context, 'Add item'),
+
+                    color: colors.ink,
+                    backgroundColor: colors.softGrey,
+
+                    onPressed: widget.onAddItem,
+                  ),
+
+                  const SizedBox(width: 6),
+
+                  // 3. DELETE LIST
+                  ActionButton(
+                    icon: Icons.close_rounded,
+                    tooltip: tr(context, 'Delete list'),
+
+                    color: colors.danger,
+                    backgroundColor: colors.dangerBackground,
+
+                    onPressed: widget.onDeleteList,
+                  ),
+                ],
               ),
-            );
-          },
+            ),
+          ],
+        ),
+        if (list.description.trim().isNotEmpty) ...[
+          const SizedBox(height: 4),
 
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-
-            children: [
-              // 1. RENAME LIST
-
-              buildItemSortButton(),
-              const SizedBox(width: 6),
-              ActionButton(
-                icon: Icons.edit_outlined,
-                tooltip: tr(context, 'Rename list'),
-
-                color: colors.ink,
-                backgroundColor: colors.softGrey,
-
-                onPressed: widget.onRename,
-              ),
-
-              const SizedBox(width: 6),
-
-              // 2. ADD ITEM
-              ActionButton(
-                icon: Icons.add_rounded,
-                tooltip: tr(context, 'Add item'),
-
-                color: colors.ink,
-                backgroundColor: colors.softGrey,
-
-                onPressed: widget.onAddItem,
-              ),
-
-              const SizedBox(width: 6),
-
-              // 3. DELETE LIST
-              ActionButton(
-                icon: Icons.close_rounded,
-                tooltip: tr(context, 'Delete list'),
-
-                color: colors.danger,
-                backgroundColor: colors.dangerBackground,
-
-                onPressed: widget.onDeleteList,
-              ),
-            ],
+          Text(
+            list.description.trim(),
+            maxLines: widget.selected ? null : 2,
+            overflow: widget.selected
+                ? TextOverflow.clip
+                : TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 12, color: colors.muted, height: 1.25),
           ),
+        ],
+        const SizedBox(height: 3),
+
+        Text(
+          greek(context)
+              ? '${list.items.length} ${list.items.length == 1 ? 'στοιχείο' : 'στοιχεία'}'
+              : '${list.items.length} ${list.items.length == 1 ? 'item' : 'items'}',
+
+          style: TextStyle(fontSize: 12, color: colors.muted),
         ),
       ],
     );

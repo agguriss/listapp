@@ -69,7 +69,7 @@ class AppGuide extends StatelessWidget {
                 title: tr(context, 'Managing items'),
                 description: tr(
                   context,
-                  'Add items using the + inside a selected list. Press and hold an item to edit or delete it.',
+                  'Add items using the + inside a selected list. Press and hold an item to edit or delete it. Group, list and item names support 100 characters and descriptions support 500 characters, including line breaks.',
                 ),
               ),
 

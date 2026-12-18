@@ -24,8 +24,10 @@ const double itemDescriptionSpacing = 0;
 const double itemTitleLineHeight = 1.15;
 const double itemDescriptionLineHeight = 1.2;
 
-const int maxItemTitleLength = 30;
-const int maxItemDescriptionLength = 45;
+const int maxTitleLength = 100;
+const int maxDescriptionLength = 500;
+const int maxItemTitleLength = maxTitleLength;
+const int maxItemDescriptionLength = maxDescriptionLength;
 
 // SEARCH SETTINGS
 

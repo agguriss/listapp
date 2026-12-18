@@ -613,8 +613,6 @@ class _HomePageState extends State<HomePage> {
                   children: [
                     Text(
                       group.displayTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 17,
                         fontWeight: FontWeight.w600,
@@ -625,8 +623,6 @@ class _HomePageState extends State<HomePage> {
                       const SizedBox(height: 3),
                       Text(
                         group.description,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(fontSize: 12, color: colors.muted),
                       ),
                     ],
@@ -754,11 +750,12 @@ class _HomePageState extends State<HomePage> {
                 TextFormField(
                   initialValue: initialValue,
                   autofocus: true,
-                  maxLines: 1,
-                  textInputAction: TextInputAction.next,
-                  inputFormatters: [
-                    FilteringTextInputFormatter.singleLineFormatter,
-                  ],
+                  minLines: 1,
+                  maxLines: 4,
+                  maxLength: maxTitleLength,
+                  maxLengthEnforcement: MaxLengthEnforcement.enforced,
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
                   decoration: InputDecoration(hintText: hint, errorMaxLines: 3),
                   onChanged: (text) {
                     value = text;
@@ -769,11 +766,12 @@ class _HomePageState extends State<HomePage> {
                 TextFormField(
                   initialValue: initialDescription,
                   minLines: 2,
-                  maxLines: 3,
-                  maxLength: 120,
+                  maxLines: 8,
+                  maxLength: maxDescriptionLength,
                   maxLengthEnforcement: MaxLengthEnforcement.enforced,
                   textCapitalization: TextCapitalization.sentences,
-                  textInputAction: TextInputAction.done,
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
                   decoration: InputDecoration(
                     labelText: greek(dialogContext)
                         ? 'Περιγραφή (προαιρετικό)'
@@ -786,7 +784,6 @@ class _HomePageState extends State<HomePage> {
                   onChanged: (text) {
                     description = text;
                   },
-                  onFieldSubmitted: (_) => submit(),
                 ),
               ],
             ),
@@ -956,15 +953,13 @@ class _HomePageState extends State<HomePage> {
                   autofocus: true,
 
                   maxLength: maxItemTitleLength,
-                  maxLines: 1,
+                  minLines: 1,
+                  maxLines: 4,
 
                   maxLengthEnforcement: MaxLengthEnforcement.enforced,
 
-                  textInputAction: TextInputAction.next,
-
-                  inputFormatters: [
-                    FilteringTextInputFormatter.singleLineFormatter,
-                  ],
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
 
                   decoration: const InputDecoration(hintText: 'Item title'),
 
@@ -1001,16 +996,12 @@ class _HomePageState extends State<HomePage> {
 
                   maxLength: maxItemDescriptionLength,
                   minLines: 1,
-                  maxLines: 1,
+                  maxLines: 8,
 
                   maxLengthEnforcement: MaxLengthEnforcement.enforced,
 
-                  keyboardType: TextInputType.text,
-                  textInputAction: TextInputAction.done,
-
-                  inputFormatters: [
-                    FilteringTextInputFormatter.singleLineFormatter,
-                  ],
+                  keyboardType: TextInputType.multiline,
+                  textInputAction: TextInputAction.newline,
 
                   decoration: const InputDecoration(
                     hintText: 'Optional description',
@@ -1021,8 +1012,6 @@ class _HomePageState extends State<HomePage> {
                   onChanged: (value) {
                     description = value;
                   },
-
-                  onFieldSubmitted: (_) => submit(),
                 ),
               ],
             ),

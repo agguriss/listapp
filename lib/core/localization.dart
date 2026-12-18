@@ -117,5 +117,5 @@ const _greek = <String, String>{
   'Choose how Phil\'s Lists looks on your device.':
       'Επιλέξτε την εμφάνιση της εφαρμογής στη συσκευή σας.',
   'Press + to create a list. Select a list to expand it, rename it, add items or delete it. Press outside to collapse it.': 'Πατήστε + για νέα λίστα. Επιλέξτε μια λίστα για ανάπτυξη, μετονομασία, προσθήκη ή διαγραφή. Πατήστε έξω για σύμπτυξη.',
-  'Add items using the + inside a selected list. Press and hold an item to edit or delete it.': 'Προσθέστε στοιχεία με το + μέσα στην επιλεγμένη λίστα. Πατήστε παρατεταμένα ένα στοιχείο για επεξεργασία ή διαγραφή.',
+  'Add items using the + inside a selected list. Press and hold an item to edit or delete it. Group, list and item names support 100 characters and descriptions support 500 characters, including line breaks.': 'Προσθέστε στοιχεία με το + μέσα στην επιλεγμένη λίστα. Πατήστε παρατεταμένα ένα στοιχείο για επεξεργασία ή διαγραφή. Τα ονόματα ομάδων, λιστών και στοιχείων υποστηρίζουν 100 χαρακτήρες και οι περιγραφές 500 χαρακτήρες, μαζί με αλλαγές γραμμής.',
 };
