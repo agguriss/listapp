@@ -63,29 +63,15 @@ class EmptyState extends StatelessWidget {
 // ═══════════════════════════════════════
 
 class SearchEmptyState extends StatelessWidget {
-  final SearchMode mode;
-
-  const SearchEmptyState({super.key, required this.mode});
+  const SearchEmptyState({super.key});
 
   @override
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
 
-    final String title;
-
-    switch (mode) {
-      case SearchMode.list:
-        title = tr(context, 'No lists found');
-        break;
-
-      case SearchMode.item:
-        title = tr(context, 'No items found');
-        break;
-
-      case SearchMode.description:
-        title = tr(context, 'No descriptions found');
-        break;
-    }
+    final title = greek(context)
+        ? 'Δεν βρέθηκαν αποτελέσματα'
+        : 'No results found';
 
     return Center(
       child: Padding(

@@ -160,25 +160,8 @@ class _HomePageState extends State<HomePage> {
   List<MyList> get filteredLists {
     final search = currentSearch;
     final scope = _searchScope(search);
-    final matchingGroupIds = <String>{};
-    if (widget.group == null && search.isActive) {
-      for (final group in _groups) {
-        if ((search.mode == SearchMode.list &&
-                group.title.toLowerCase().contains(search.term)) ||
-            (search.mode == SearchMode.description &&
-                group.description.toLowerCase().contains(search.term))) {
-          matchingGroupIds.add(group.id);
-        }
-      }
-    }
     final result = search.isActive
-        ? scope
-              .where(
-                (list) =>
-                    search.matchesList(list) ||
-                    matchingGroupIds.contains(list.groupId),
-              )
-              .toList()
+        ? scope.where((list) => search.matchesText(list.title)).toList()
         : List<MyList>.of(scope);
 
     if (_listSortMode == _ListSortMode.defaultOrder) return result;
@@ -359,13 +342,7 @@ class _HomePageState extends State<HomePage> {
     if (widget.group != null) return <ListGroup>[];
     final result = _groups.where((group) {
       if (!search.isActive) return true;
-      if (search.mode == SearchMode.list &&
-          group.title.toLowerCase().contains(search.term))
-        return true;
-      if (search.mode == SearchMode.description &&
-          group.description.toLowerCase().contains(search.term))
-        return true;
-      return _members(group).any(search.matchesList);
+      return search.matchesText(group.title);
     }).toList();
     if (_listSortMode != _ListSortMode.defaultOrder) {
       final positions = <String, int>{
@@ -731,12 +708,6 @@ class _HomePageState extends State<HomePage> {
 
     if (name.isEmpty) {
       return 'Enter a list name';
-    }
-
-    for (final prefix in reservedPrefixes) {
-      if (name.startsWith(prefix)) {
-        return '"$prefix" is reserved for search';
-      }
     }
 
     return null;
@@ -1195,7 +1166,7 @@ class _HomePageState extends State<HomePage> {
             height: searchHeight,
           ),
 
-          hintText: 'Search lists',
+          hintText: greek(context) ? 'Αναζήτηση' : 'Search',
 
           hintStyle: TextStyle(
             fontSize: kIsWeb && defaultTargetPlatform == TargetPlatform.iOS
@@ -1305,6 +1276,181 @@ class _HomePageState extends State<HomePage> {
     );
   }
 
+  // Results are independent rows, never expanded parent list cards.
+  List<Widget> _unifiedRows(ListSearch search) {
+    final colors = AppColors.of(context);
+    final groups = widget.group == null ? _groups : <ListGroup>[];
+    final scope = _searchScope(search);
+    final groupRows = <Widget>[];
+    final listRows = <Widget>[];
+    final itemRows = <Widget>[];
+    final descriptionRows = <Widget>[];
+
+    String path(MyList list) {
+      for (final group in _groups) {
+        if (group.id == list.groupId) return '${group.title} / ${list.title}';
+      }
+      return list.title;
+    }
+
+    Widget row(
+      String title,
+      String subtitle,
+      String location,
+      IconData icon, {
+      VoidCallback? onTap,
+    }) {
+      return Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: TapRegion(
+          groupId: _searchResultTapGroup,
+          child: Material(
+            color: colors.card,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+              side: BorderSide(color: colors.border),
+            ),
+            child: ListTile(
+              leading: Icon(icon, color: colors.muted),
+              title: _searchResultText(title, search),
+              subtitle: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (subtitle.isNotEmpty) _searchResultText(subtitle, search),
+                  if (location.isNotEmpty)
+                    Text(
+                      location,
+                      style: TextStyle(fontSize: 11, color: colors.muted),
+                    ),
+                ],
+              ),
+              onTap: onTap,
+            ),
+          ),
+        ),
+      );
+    }
+
+    for (final group in groups) {
+      if (search.matchesText(group.title)) {
+        groupRows.add(
+          row(
+            group.title,
+            group.description,
+            '',
+            Icons.folder_outlined,
+            onTap: () => _openGroup(group),
+          ),
+        );
+      } else if (search.matchesText(group.description)) {
+        descriptionRows.add(
+          row(
+            group.title,
+            group.description,
+            '',
+            Icons.folder_outlined,
+            onTap: () => _openGroup(group),
+          ),
+        );
+      }
+    }
+    for (final list in scope) {
+      if (search.matchesText(list.title)) {
+        listRows.add(
+          row(
+            list.title,
+            list.description,
+            path(list),
+            Icons.list_alt_rounded,
+            onTap: () => renameList(list),
+          ),
+        );
+      } else if (search.matchesText(list.description)) {
+        descriptionRows.add(
+          row(
+            list.title,
+            list.description,
+            path(list),
+            Icons.list_alt_rounded,
+            onTap: () => renameList(list),
+          ),
+        );
+      }
+      for (final item in list.items) {
+        final titleMatch = search.matchesText(item.title);
+        if (!titleMatch && !search.matchesText(item.description)) continue;
+        final result = row(
+          item.title,
+          item.description,
+          path(list),
+          Icons.notes_rounded,
+          onTap: () => editItem(list, list.items.indexOf(item)),
+        );
+        (titleMatch ? itemRows : descriptionRows).add(result);
+      }
+    }
+    final rows = <Widget>[];
+    void section(String en, String el, List<Widget> results) {
+      if (results.isEmpty) return;
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Text(
+            '${_groupText(en, el)} (${results.length})',
+            style: TextStyle(fontWeight: FontWeight.w600, color: colors.ink),
+          ),
+        ),
+      );
+      rows.addAll(results);
+    }
+
+    section('Groups', 'Ομάδες', groupRows);
+    section('Lists', 'Λίστες', listRows);
+    section('Items', 'Στοιχεία', itemRows);
+    section('Descriptions', 'Περιγραφές', descriptionRows);
+    return rows;
+  }
+
+  Widget _searchResultText(String value, ListSearch search) {
+    final colors = AppColors.of(context);
+    final matches = RegExp(
+      RegExp.escape(search.term),
+      caseSensitive: false,
+    ).allMatches(value);
+    final spans = <TextSpan>[];
+    var start = 0;
+    for (final match in matches) {
+      spans.add(TextSpan(text: value.substring(start, match.start)));
+      spans.add(
+        TextSpan(
+          text: match.group(0),
+          style: TextStyle(
+            backgroundColor: colors.searchHighlight,
+            color: colors.ink,
+          ),
+        ),
+      );
+      start = match.end;
+    }
+    spans.add(TextSpan(text: value.substring(start)));
+    return Text.rich(TextSpan(children: spans));
+  }
+
+  Widget _buildUnifiedSearch(ListSearch search) {
+    final rows = _unifiedRows(search);
+    if (rows.isEmpty) return const SearchEmptyState();
+    return Scrollbar(
+      controller: _scrollController,
+      thumbVisibility: isDesktop,
+      child: ListView.builder(
+        controller: _scrollController,
+        padding: const EdgeInsets.fromLTRB(18, 8, 18, homeListBottomPadding),
+        itemCount: rows.length,
+        itemBuilder: (_, index) => rows[index],
+      ),
+    );
+  }
+
   String _listGroupCountLabel(List<MyList> visibleLists, ListSearch search) {
     final isGreek = greek(context);
     final listCount = _searchScope(search).length;
@@ -1366,7 +1512,9 @@ class _HomePageState extends State<HomePage> {
                 const SizedBox(height: 1),
 
                 Text(
-                  _listGroupCountLabel(visibleLists, search),
+                  search.isActive
+                      ? _groupText('Search results', 'Αποτελέσματα αναζήτησης')
+                      : _listGroupCountLabel(visibleLists, search),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 11, color: colors.muted),
@@ -1430,7 +1578,9 @@ class _HomePageState extends State<HomePage> {
 
                                 child: ActionButton(
                                   icon: Icons.search_rounded,
-                                  tooltip: 'Search lists and items',
+                                  tooltip: greek(context)
+                                      ? 'Αναζήτηση'
+                                      : 'Search',
 
                                   color: colors.ink,
                                   backgroundColor: currentSearch.isActive
@@ -1596,7 +1746,9 @@ class _HomePageState extends State<HomePage> {
               child: Stack(
                 children: [
                   Positioned.fill(
-                    child: visibleLists.isEmpty && visibleGroups.isEmpty
+                    child: search.isActive
+                        ? _buildUnifiedSearch(search)
+                        : visibleLists.isEmpty && visibleGroups.isEmpty
                         ? Padding(
                             padding: const EdgeInsets.only(bottom: 90),
                             child: isMobile
@@ -1612,9 +1764,7 @@ class _HomePageState extends State<HomePage> {
                                                   (widget.group != null ||
                                                       _groups.isEmpty)
                                               ? const EmptyState()
-                                              : SearchEmptyState(
-                                                  mode: search.mode,
-                                                ),
+                                              : const SearchEmptyState(),
                                         ),
                                       );
                                     },
@@ -1622,7 +1772,7 @@ class _HomePageState extends State<HomePage> {
                                 : lists.isEmpty &&
                                       (widget.group != null || _groups.isEmpty)
                                 ? const EmptyState()
-                                : SearchEmptyState(mode: search.mode),
+                                : const SearchEmptyState(),
                           )
                         : Scrollbar(
                             controller: _scrollController,

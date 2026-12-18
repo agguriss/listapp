@@ -83,115 +83,11 @@ class AppGuide extends StatelessWidget {
                 title: tr(context, 'Searching'),
                 description: tr(
                   context,
-                  'Press the search button to find lists by name. Use the commands below to search their contents.',
-                ),
-              ),
-
-              const SizedBox(height: 12),
-
-              // SEARCH COMMANDS
-              Container(
-                width: double.infinity,
-
-                padding: const EdgeInsets.all(12),
-
-                decoration: BoxDecoration(
-                  color: colors.softGrey,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-
-                  children: [
-                    buildCommand(
-                      context,
-                      command: 'item:',
-                      description: tr(context, 'Search item titles'),
-                      example: 'item:milk',
-                    ),
-
-                    const SizedBox(height: 10),
-                    const Divider(),
-                    const SizedBox(height: 10),
-
-                    buildCommand(
-                      context,
-                      command: 'desc:',
-                      description: tr(context, 'Search descriptions'),
-                      example: 'desc:500 grams',
-                    ),
-                  ],
-                ),
-              ),
-
-              const SizedBox(height: 10),
-
-              Text(
-                tr(
-                  context,
-                  'Matching lists expand automatically and matching items are highlighted. Press outside the search field to close it.',
-                ),
-
-                style: TextStyle(
-                  fontSize: 11,
-                  height: 1.4,
-                  color: colors.muted,
+                  'Search groups, lists, items and descriptions together. Results are grouped in that order. Item matches show only the matching item and its location. Search covers all groups on Home and the current group on group pages. Closing the search field keeps the results; clear the query to return to all lists.',
                 ),
               ),
             ],
           ),
-        ),
-      ],
-    );
-  }
-
-  // SEARCH COMMAND EXAMPLE
-
-  Widget buildCommand(
-    BuildContext context, {
-    required String command,
-    required String description,
-    required String example,
-  }) {
-    final colors = AppColors.of(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-
-      children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 4,
-
-          crossAxisAlignment: WrapCrossAlignment.center,
-
-          children: [
-            Text(
-              command,
-
-              style: TextStyle(
-                fontSize: 13,
-                fontFamily: 'monospace',
-                fontWeight: FontWeight.w600,
-                color: colors.ink,
-              ),
-            ),
-
-            Text(
-              description,
-
-              style: TextStyle(fontSize: 12, color: colors.ink),
-            ),
-          ],
-        ),
-
-        const SizedBox(height: 4),
-
-        Text(
-          greek(context) ? 'Παράδειγμα: $example' : 'Example: $example',
-
-          style: TextStyle(fontSize: 11, color: colors.muted),
         ),
       ],
     );

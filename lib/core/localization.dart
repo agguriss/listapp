@@ -109,9 +109,8 @@ const _greek = <String, String>{
   'App Guide': 'Οδηγός εφαρμογής',
   'Managing lists': 'Διαχείριση λιστών',
   'Managing items': 'Διαχείριση στοιχείων',
+  'Search groups, lists, items and descriptions together. Results are grouped in that order. Item matches show only the matching item and its location. Search covers all groups on Home and the current group on group pages. Closing the search field keeps the results; clear the query to return to all lists.': 'Αναζητήστε ομάδες, λίστες, στοιχεία και περιγραφές ταυτόχρονα. Τα αποτελέσματα εμφανίζονται με αυτή τη σειρά. Για τα στοιχεία εμφανίζεται μόνο το αντίστοιχο στοιχείο και η θέση του. Στην αρχική οθόνη η αναζήτηση καλύπτει όλες τις ομάδες, ενώ μέσα σε ομάδα μόνο την τρέχουσα ομάδα. Το κλείσιμο του πεδίου διατηρεί τα αποτελέσματα. Καθαρίστε την αναζήτηση για επιστροφή στις λίστες.',
   'Searching': 'Αναζήτηση',
-  'Search item titles': 'Αναζήτηση τίτλων στοιχείων',
-  'Search descriptions': 'Αναζήτηση περιγραφών',
   'Unable to open saved data.': 'Αδυναμία ανοίγματος αποθηκευμένων δεδομένων.',
   'No new data will be written until storage opens successfully.':
       'Δεν θα εγγραφούν νέα δεδομένα μέχρι να ανοίξει η αποθήκευση.',
@@ -119,6 +118,4 @@ const _greek = <String, String>{
       'Επιλέξτε την εμφάνιση της εφαρμογής στη συσκευή σας.',
   'Press + to create a list. Select a list to expand it, rename it, add items or delete it. Press outside to collapse it.': 'Πατήστε + για νέα λίστα. Επιλέξτε μια λίστα για ανάπτυξη, μετονομασία, προσθήκη ή διαγραφή. Πατήστε έξω για σύμπτυξη.',
   'Add items using the + inside a selected list. Press and hold an item to edit or delete it.': 'Προσθέστε στοιχεία με το + μέσα στην επιλεγμένη λίστα. Πατήστε παρατεταμένα ένα στοιχείο για επεξεργασία ή διαγραφή.',
-  'Press the search button to find lists by name. Use the commands below to search their contents.': 'Πατήστε την αναζήτηση για εύρεση λιστών με όνομα. Χρησιμοποιήστε τις παρακάτω εντολές για αναζήτηση περιεχομένου.',
-  'Matching lists expand automatically and matching items are highlighted. Press outside the search field to close it.': 'Οι αντίστοιχες λίστες αναπτύσσονται αυτόματα και τα στοιχεία επισημαίνονται. Πατήστε έξω από την αναζήτηση για κλείσιμο.',
 };

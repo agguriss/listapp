@@ -32,7 +32,6 @@ const int maxItemDescriptionLength = 45;
 const double searchWidth = 220;
 double get searchHeight => 40.0 * buttonScale;
 
-const List<String> reservedPrefixes = ['item:', 'desc:'];
 // SPLASH SCREEN SETTINGS
 
 const Color splashBackground = Color(0xFF20242B);
