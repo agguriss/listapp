@@ -1,3 +1,12 @@
+PHIL'S LISTS — 1.3 Beta (2026-12-18)
+Web display version: w-1.3 Beta
+Other platforms: 1.3 Beta
+
+- Move List is now a folder-arrow icon alongside the other list actions.
+- Expanded list actions appear in a separate row below the item count and wrap when needed.
+- The item count appears directly below the description, or below the title if there is no description.
+- List titles are limited to one visible line and descriptions to three, with ellipses for overflow.
+
 PHIL'S LISTS — 1.2-beta (2026-12-18)
 Web display version: w-1.2-beta
 Other platforms: 1.2-beta

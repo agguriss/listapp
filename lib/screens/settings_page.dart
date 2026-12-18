@@ -104,8 +104,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       children: [
                         Text(
                           kIsWeb
-                              ? 'w-1.2-beta · 2026-12-18'
-                              : '1.2-beta · 2026-12-18',
+                              ? 'w-1.3 Beta · 2026-12-18'
+                              : '1.3 Beta · 2026-12-18',
                           style: TextStyle(color: colors.muted),
                         ),
                         const SizedBox(height: 12),
@@ -118,45 +118,21 @@ class _SettingsPageState extends State<SettingsPage> {
                         ),
                         const SizedBox(height: 8),
                         for (final note in [
-                          tr(
-                            context,
-                            'Unified search for groups, lists, items and descriptions, with individual results and category counters.',
+                          _transferText(
+                            'Move List is now a folder-arrow icon alongside the other list actions.',
+                            'Η μετακίνηση λίστας εμφανίζεται πλέον ως εικονίδιο φακέλου με βέλος δίπλα στις άλλες ενέργειες.',
                           ),
-                          tr(
-                            context,
-                            'Search no longer requires item or description prefixes.',
+                          _transferText(
+                            'Expanded list actions appear in a separate row below the item count and wrap when needed.',
+                            'Οι ενέργειες της ανοιχτής λίστας εμφανίζονται σε ξεχωριστή σειρά κάτω από το πλήθος στοιχείων και αναδιπλώνονται όταν χρειάζεται.',
                           ),
-                          tr(
-                            context,
-                            'Import conflicts for lists and groups: replace, keep both or skip.',
+                          _transferText(
+                            'The item count appears directly below the description, or below the title if there is no description.',
+                            'Το πλήθος στοιχείων εμφανίζεται ακριβώς κάτω από την περιγραφή ή κάτω από τον τίτλο όταν δεν υπάρχει περιγραφή.',
                           ),
-                          tr(
-                            context,
-                            'Persistent duplicate indicators are excluded from JSON exports.',
-                          ),
-                          tr(
-                            context,
-                            'Headers support 100 characters and descriptions support 500 characters, with multiline notes.',
-                          ),
-                          tr(
-                            context,
-                            'Full-width list descriptions below header controls.',
-                          ),
-                          tr(
-                            context,
-                            'Multiple lists can remain expanded; scrolling and outside taps no longer collapse them.',
-                          ),
-                          tr(
-                            context,
-                            'Tap a list header to expand or collapse it, or tap the more-items indicator to expand it.',
-                          ),
-                          tr(
-                            context,
-                            'Animated expand and collapse arrows on list headers.',
-                          ),
-                          tr(
-                            context,
-                            'Updated search instructions in the English and Greek app guide.',
+                          _transferText(
+                            'List titles are limited to one visible line and descriptions to three, with ellipses for overflow.',
+                            'Οι τίτλοι εμφανίζονται σε μία γραμμή και οι περιγραφές σε έως τρεις, με αποσιωπητικά όταν δεν χωρούν.',
                           ),
                         ])
                           Padding(
@@ -1095,7 +1071,7 @@ class _SettingsPageState extends State<SettingsPage> {
                             ),
                             onTap: _showPatchNotes,
                             trailing: Text(
-                              kIsWeb ? 'w-1.2-beta' : '1.2-beta',
+                              kIsWeb ? 'w-1.3 Beta' : '1.3 Beta',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
