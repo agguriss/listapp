@@ -3,6 +3,7 @@ import 'dart:math' as deleteConfirmationMath;
 
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'data/backup_export.dart';
 

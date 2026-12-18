@@ -25,6 +25,34 @@ class _SettingsPageState extends State<SettingsPage> {
   bool _exporting = false;
   double _swipeDistance = 0;
 
+  Future<void> _openDeveloperProfile() async {
+    final uri = Uri.parse('https://github.com/fekarl');
+    final modes = kIsWeb
+        ? [LaunchMode.platformDefault]
+        : [
+            LaunchMode.externalApplication,
+            LaunchMode.platformDefault,
+            LaunchMode.inAppWebView,
+          ];
+    for (final mode in modes) {
+      try {
+        if (await launchUrl(uri, mode: mode, webOnlyWindowName: '_blank')) {
+          return;
+        }
+      } catch (error) {
+        debugPrint('Developer profile ($mode): $error');
+      }
+      if (!mounted) return;
+    }
+    if (!mounted) return;
+    _transferNotice(
+      _transferText(
+        'Could not open developer profile.',
+        'Δεν ήταν δυνατό το άνοιγμα του προφίλ.',
+      ),
+    );
+  }
+
   Future<void> _showPatchNotes() async {
     await showDialog<void>(
       context: context,
@@ -1001,9 +1029,6 @@ class _SettingsPageState extends State<SettingsPage> {
                     ),
                   ),
                   const SizedBox(height: 28),
-                  const AppGuide(),
-
-                  const SizedBox(height: 28),
 
                   // APPLICATION INFORMATION
                   Text(
@@ -1047,6 +1072,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               tr(context, 'Developer'),
                               style: TextStyle(fontSize: 14, color: colors.ink),
                             ),
+                            onTap: _openDeveloperProfile,
                             trailing: Text(
                               'Phil Kaye',
                               style: TextStyle(
@@ -1067,6 +1093,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               tr(context, 'Version'),
                               style: TextStyle(fontSize: 14, color: colors.ink),
                             ),
+                            onTap: _showPatchNotes,
                             trailing: Text(
                               kIsWeb ? 'w-1.2-beta' : '1.2-beta',
                               style: TextStyle(
@@ -1076,22 +1103,24 @@ class _SettingsPageState extends State<SettingsPage> {
                               ),
                             ),
                           ),
-                          Align(
-                            alignment: Alignment.centerRight,
-                            child: Padding(
-                              padding: const EdgeInsets.only(
-                                right: 10,
-                                bottom: 6,
-                              ),
-                              child: TextButton(
-                                onPressed: _showPatchNotes,
-                                child: Text(
-                                  tr(context, 'See patch notes'),
-                                  style: TextStyle(
-                                    fontSize: 11,
-                                    color: colors.muted,
-                                  ),
-                                ),
+                          const Divider(),
+                          ListTile(
+                            leading: Icon(
+                              Icons.menu_book_outlined,
+                              color: colors.muted,
+                              size: 22 * buttonScale,
+                            ),
+                            title: Text(
+                              tr(context, 'App Guide'),
+                              style: TextStyle(fontSize: 14, color: colors.ink),
+                            ),
+                            trailing: Icon(
+                              Icons.chevron_right_rounded,
+                              color: colors.muted,
+                            ),
+                            onTap: () => Navigator.of(context).push<void>(
+                              MaterialPageRoute<void>(
+                                builder: (_) => const AppGuide(),
                               ),
                             ),
                           ),
