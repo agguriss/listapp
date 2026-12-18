@@ -372,6 +372,45 @@ class _ListCardState extends State<ListCard> {
     final colors = AppColors.of(context);
     final list = widget.list;
 
+    final titleStyle = TextStyle(
+      fontSize: 17,
+      fontWeight: FontWeight.w600,
+      color: colors.ink,
+      letterSpacing: -0.3,
+    );
+    final buttons = <Widget>[
+      buildItemSortButton(),
+      ActionButton(
+        icon: Icons.edit_outlined,
+        tooltip: tr(context, 'Rename list'),
+        color: colors.ink,
+        backgroundColor: colors.softGrey,
+        onPressed: widget.onRename,
+      ),
+      ActionButton(
+        icon: Icons.add_rounded,
+        tooltip: tr(context, 'Add item'),
+        color: colors.ink,
+        backgroundColor: colors.softGrey,
+        onPressed: widget.onAddItem,
+      ),
+      if (widget.onMoveList != null)
+        ActionButton(
+          icon: Icons.drive_file_move_outlined,
+          tooltip: greek(context) ? 'Μετακίνηση λίστας' : 'Move list',
+          color: colors.ink,
+          backgroundColor: colors.softGrey,
+          onPressed: widget.onMoveList!,
+        ),
+      ActionButton(
+        icon: Icons.close_rounded,
+        tooltip: tr(context, 'Delete list'),
+        color: colors.danger,
+        backgroundColor: colors.dangerBackground,
+        onPressed: widget.onDeleteList,
+      ),
+    ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -379,132 +418,73 @@ class _ListCardState extends State<ListCard> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Text(
-                list.displayTitle,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    list.displayTitle,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.ellipsis,
+                    style: titleStyle,
+                  ),
+                  if (list.description.trim().isNotEmpty) ...[
+                    const SizedBox(height: 4),
 
-                maxLines: widget.selected ? null : 1,
-                overflow: widget.selected
-                    ? TextOverflow.clip
-                    : TextOverflow.ellipsis,
-
-                style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w600,
-                  color: colors.ink,
-                  letterSpacing: -0.3,
-                ),
-              ),
-            ),
-            // HEADER BUTTONS APPEAR ONLY
-            // WHEN MANUALLY FOCUSED.
-            TweenAnimationBuilder<double>(
-              tween: Tween<double>(end: widget.selected ? 1.0 : 0.0),
-
-              duration: listFocusDuration,
-              curve: Curves.easeInOutCubic,
-
-              builder: (context, progress, child) {
-                return ClipRect(
-                  child: Align(
-                    alignment: Alignment.centerRight,
-                    widthFactor: progress,
-
-                    child: Opacity(
-                      opacity: progress,
-
-                      child: IgnorePointer(
-                        ignoring: !widget.selected,
-
-                        child: ExcludeSemantics(
-                          excluding: !widget.selected,
-                          child: child,
-                        ),
+                    Text(
+                      list.description.trim(),
+                      maxLines: 3,
+                      softWrap: true,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colors.muted,
+                        height: 1.25,
                       ),
                     ),
-                  ),
-                );
-              },
+                  ],
+                  const SizedBox(height: 3),
 
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
+                  Text(
+                    greek(context)
+                        ? '${list.items.length} ${list.items.length == 1 ? 'στοιχείο' : 'στοιχεία'}'
+                        : '${list.items.length} ${list.items.length == 1 ? 'item' : 'items'}',
 
-                children: [
-                  // 1. RENAME LIST
-
-                  buildItemSortButton(),
-                  const SizedBox(width: 6),
-                  ActionButton(
-                    icon: Icons.edit_outlined,
-                    tooltip: tr(context, 'Rename list'),
-
-                    color: colors.ink,
-                    backgroundColor: colors.softGrey,
-
-                    onPressed: widget.onRename,
-                  ),
-
-                  const SizedBox(width: 6),
-
-                  // 2. ADD ITEM
-                  ActionButton(
-                    icon: Icons.add_rounded,
-                    tooltip: tr(context, 'Add item'),
-
-                    color: colors.ink,
-                    backgroundColor: colors.softGrey,
-
-                    onPressed: widget.onAddItem,
-                  ),
-
-                  const SizedBox(width: 6),
-
-                  // 3. DELETE LIST
-                  ActionButton(
-                    icon: Icons.close_rounded,
-                    tooltip: tr(context, 'Delete list'),
-
-                    color: colors.danger,
-                    backgroundColor: colors.dangerBackground,
-
-                    onPressed: widget.onDeleteList,
+                    style: TextStyle(fontSize: 12, color: colors.muted),
                   ),
                 ],
               ),
             ),
-            const SizedBox(width: 4),
-            AnimatedRotation(
-              turns: widget.selected ? 0.5 : 0.0,
-              duration: listFocusDuration,
-              curve: Curves.easeInOutCubic,
-              child: Icon(
-                Icons.keyboard_arrow_down_rounded,
-                size: 20,
-                color: colors.muted,
+            SizedBox(
+              width: 44,
+              height: 40,
+              child: Center(
+                child: AnimatedRotation(
+                  turns: widget.selected ? 0.5 : 0.0,
+                  duration: listFocusDuration,
+                  curve: Curves.easeInOutCubic,
+                  child: Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    size: 24,
+                    color: colors.muted,
+                  ),
+                ),
               ),
             ),
           ],
         ),
-        if (list.description.trim().isNotEmpty) ...[
-          const SizedBox(height: 4),
-
-          Text(
-            list.description.trim(),
-            maxLines: widget.selected ? null : 2,
-            overflow: widget.selected
-                ? TextOverflow.clip
-                : TextOverflow.ellipsis,
-            style: TextStyle(fontSize: 12, color: colors.muted, height: 1.25),
+        if (widget.selected) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: Wrap(
+              alignment: WrapAlignment.end,
+              spacing: 6,
+              runSpacing: 6,
+              children: buttons,
+            ),
           ),
         ],
-        const SizedBox(height: 3),
-
-        Text(
-          greek(context)
-              ? '${list.items.length} ${list.items.length == 1 ? 'στοιχείο' : 'στοιχεία'}'
-              : '${list.items.length} ${list.items.length == 1 ? 'item' : 'items'}',
-
-          style: TextStyle(fontSize: 12, color: colors.muted),
-        ),
       ],
     );
   }
@@ -653,6 +633,7 @@ class _ListCardState extends State<ListCard> {
         buildItem(orderedIndices[index]),
     ];
     Widget? extraItems;
+    final header = buildHeader();
 
     return TweenAnimationBuilder<double>(
       tween: Tween<double>(end: expanded ? 1.0 : 0.0),
@@ -683,7 +664,7 @@ class _ListCardState extends State<ListCard> {
             boxShadow: [
               BoxShadow(
                 color: colors.shadow,
-                blurRadius: widget.selected ? 22 : 18,
+                blurRadius: isMobile ? 10 : (widget.selected ? 22 : 18),
                 offset: const Offset(0, 6),
               ),
             ],
@@ -708,22 +689,10 @@ class _ListCardState extends State<ListCard> {
                     active:
                         widget.navigationBlink &&
                         widget.navigationItemId == null,
-                    child: buildHeader(),
+                    child: header,
                   ),
                 ),
               ),
-              if (widget.selected && widget.onMoveList != null)
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton.icon(
-                    onPressed: widget.onMoveList,
-                    icon: const Icon(Icons.folder_outlined, size: 17),
-                    label: Text(
-                      greek(context) ? 'Μετακίνηση λίστας' : 'Move list',
-                    ),
-                    style: TextButton.styleFrom(foregroundColor: colors.muted),
-                  ),
-                ),
               const SizedBox(height: 14),
               const Divider(),
               const SizedBox(height: 8),
@@ -755,11 +724,25 @@ class _ListCardState extends State<ListCard> {
 
                               children: [
                                 for (
-                                  int index = previewCount;
-                                  index < list.items.length;
-                                  index++
+                                  int start = previewCount;
+                                  start < list.items.length;
+                                  start += 8
                                 )
-                                  buildItem(orderedIndices[index]),
+                                  RepaintBoundary(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        for (
+                                          int index = start;
+                                          index < list.items.length &&
+                                              index < start + 8;
+                                          index++
+                                        )
+                                          buildItem(orderedIndices[index]),
+                                      ],
+                                    ),
+                                  ),
                               ],
                             ),
                           ),

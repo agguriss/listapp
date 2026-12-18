@@ -54,3 +54,6 @@ bool get isDesktop =>
     (defaultTargetPlatform == TargetPlatform.windows ||
         defaultTargetPlatform == TargetPlatform.linux ||
         defaultTargetPlatform == TargetPlatform.macOS);
+
+// Desktop browsers need wheel smoothing too; native window setup stays separate.
+bool get useSmoothWheel => isDesktop || (kIsWeb && !isMobile);

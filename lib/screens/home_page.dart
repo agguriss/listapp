@@ -123,7 +123,7 @@ class _HomePageState extends State<HomePage> {
   }
 
   _ListSortMode _listSortMode = _ListSortMode.defaultOrder;
-  final ScrollController _scrollController = isDesktop
+  final ScrollController _scrollController = useSmoothWheel
       ? SmoothScrollController()
       : ScrollController();
 

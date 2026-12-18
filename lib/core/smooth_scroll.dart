@@ -46,6 +46,14 @@ class SmoothScrollPosition extends ScrollPositionWithSingleContext {
 
     if (!hasContentDimensions) return;
 
+    // Small browser wheel deltas are commonly precision touchpad input.
+    // Do not queue an animation for every such event.
+    if (kIsWeb && delta.abs() < 40) {
+      _target = null;
+      super.pointerScroll(delta);
+      return;
+    }
+
     final bool isAnimating = activity is DrivenScrollActivity;
 
     double base = isAnimating ? (_target ?? pixels) : pixels;
@@ -71,7 +79,7 @@ class SmoothScrollPosition extends ScrollPositionWithSingleContext {
     unawaited(
       animateTo(
         destination,
-        duration: scrollDuration,
+        duration: kIsWeb ? const Duration(milliseconds: 180) : scrollDuration,
         curve: Curves.easeOutCubic,
       ),
     );

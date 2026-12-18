@@ -9,6 +9,15 @@ class AppGuide extends StatefulWidget {
 
 class _AppGuideState extends State<AppGuide> {
   double _swipeDistance = 0;
+  final ScrollController _scrollController = useSmoothWheel
+      ? SmoothScrollController()
+      : ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,6 +60,7 @@ class _AppGuideState extends State<AppGuide> {
                 }
               : null,
           child: ListView(
+            controller: _scrollController,
             padding: const EdgeInsets.all(20),
             physics: isMobile ? const BouncingScrollPhysics() : null,
             children: [

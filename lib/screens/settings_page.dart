@@ -18,7 +18,7 @@ class SettingsPage extends StatefulWidget {
 }
 
 class _SettingsPageState extends State<SettingsPage> {
-  final ScrollController _scrollController = isDesktop
+  final ScrollController _scrollController = useSmoothWheel
       ? SmoothScrollController(scrollDuration: settingsScrollDuration)
       : ScrollController();
 
@@ -99,7 +99,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                   const Divider(),
                   Expanded(
-                    child: ListView(
+                    child: _PatchNotesScroll(
                       padding: const EdgeInsets.only(right: 8),
                       children: [
                         Text(
@@ -1209,4 +1209,32 @@ class ThemeOption extends StatelessWidget {
       ),
     );
   }
+}
+
+class _PatchNotesScroll extends StatefulWidget {
+  final EdgeInsetsGeometry padding;
+  final List<Widget> children;
+  const _PatchNotesScroll({required this.padding, required this.children});
+
+  @override
+  State<_PatchNotesScroll> createState() => _PatchNotesScrollState();
+}
+
+class _PatchNotesScrollState extends State<_PatchNotesScroll> {
+  final ScrollController _controller = useSmoothWheel
+      ? SmoothScrollController()
+      : ScrollController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    controller: _controller,
+    padding: widget.padding,
+    children: widget.children,
+  );
 }
