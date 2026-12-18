@@ -1,3 +1,18 @@
+PHIL'S LISTS — 1.2-beta (2026-12-18)
+Web display version: w-1.2-beta
+Other platforms: 1.2-beta
+
+- Unified search for groups, lists, items and descriptions, with individual results and category counters.
+- Search no longer requires item or description prefixes.
+- Import conflicts for lists and groups: replace, keep both or skip.
+- Persistent duplicate indicators are excluded from JSON exports.
+- Headers support 100 characters and descriptions support 500 characters, with multiline notes.
+- Full-width list descriptions below header controls.
+- Multiple lists can remain expanded; scrolling and outside taps no longer collapse them.
+- Tap a list header to expand or collapse it, or tap the more-items indicator to expand it.
+- Animated expand and collapse arrows on list headers.
+- Updated search instructions in the English and Greek app guide.
+
 PHIL'S LISTS — 1.1-beta (2026-12-15)
 Web display version: w-1.1-beta
 Other platforms: 1.1-beta

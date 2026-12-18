@@ -125,12 +125,10 @@ class _HomePageState extends State<HomePage> {
 
   final FocusNode _searchFocusNode = FocusNode();
 
-  final Object _selectionGroup = Object();
-
   List<MyList> get lists => widget.repository.listsInGroup(widget.group?.id);
   List<ListGroup> get _groups => widget.repository.groups;
 
-  String? _selectedListId;
+  final Set<String> _expandedListIds = <String>{};
 
   bool _searchVisible = false;
   // Retained search v2: controller is the single source of truth.
@@ -231,16 +229,12 @@ class _HomePageState extends State<HomePage> {
   }
 
   void updateSearch(String value) {
-    setState(() {
-      _selectedListId = null;
-    });
+    setState(() {});
   }
 
   void clearSearch() {
     _searchController.clear();
-    setState(() {
-      _selectedListId = null;
-    });
+    setState(() {});
   }
 
   // SHOW OR HIDE SEARCH
@@ -277,7 +271,6 @@ class _HomePageState extends State<HomePage> {
     _searchHadFocus = false;
     setState(() {
       _searchVisible = true;
-      _selectedListId = null;
     });
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _searchVisible) {
@@ -292,19 +285,10 @@ class _HomePageState extends State<HomePage> {
 
   void selectList(MyList list) {
     _searchFocusNode.unfocus();
-
-    if (_selectedListId == list.id) return;
-
     setState(() {
-      _selectedListId = list.id;
-    });
-  }
-
-  void clearSelection() {
-    if (_selectedListId == null) return;
-
-    setState(() {
-      _selectedListId = null;
+      if (!_expandedListIds.remove(list.id)) {
+        _expandedListIds.add(list.id);
+      }
     });
   }
 
@@ -312,7 +296,6 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> openSettings() async {
     _searchFocusNode.unfocus();
-    clearSelection();
 
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -362,7 +345,6 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _openGroup(ListGroup group) async {
     _searchFocusNode.unfocus();
-    clearSelection();
     if (!_groups.contains(group)) return;
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(
@@ -400,7 +382,6 @@ class _HomePageState extends State<HomePage> {
         group.title = title;
         group.description = description;
       }
-      _selectedListId = null;
     });
     widget.onDataChanged();
   }
@@ -492,7 +473,6 @@ class _HomePageState extends State<HomePage> {
         list,
         destination.isEmpty ? null : destination,
       );
-      _selectedListId = null;
     });
     widget.onDataChanged();
     _showListMovedNotice(list);
@@ -539,7 +519,6 @@ class _HomePageState extends State<HomePage> {
     if (!mounted || chosen == null) return;
     setState(() {
       widget.repository.moveListToGroup(chosen, group.id);
-      _selectedListId = null;
       _searchVisible = false;
     });
     widget.onDataChanged();
@@ -687,8 +666,6 @@ class _HomePageState extends State<HomePage> {
           description: description.trim(),
         ),
       );
-
-      _selectedListId = null;
       _searchVisible = false;
     });
 
@@ -825,10 +802,6 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       list.title = name.trim();
       list.description = description.trim();
-
-      if (!currentSearch.matchesList(list)) {
-        _selectedListId = null;
-      }
     });
 
     widget.onDataChanged();
@@ -880,8 +853,7 @@ class _HomePageState extends State<HomePage> {
 
     setState(() {
       widget.repository.lists.removeWhere((item) => item.id == list.id);
-
-      _selectedListId = null;
+      _expandedListIds.remove(list.id);
     });
     widget.onDataChanged();
   }
@@ -1073,10 +1045,6 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       item.title = result.title;
       item.description = result.description;
-
-      if (!currentSearch.matchesList(list)) {
-        _selectedListId = null;
-      }
     });
     widget.onDataChanged();
   }
@@ -1092,10 +1060,6 @@ class _HomePageState extends State<HomePage> {
 
     setState(() {
       list.items.removeAt(index);
-
-      if (!currentSearch.matchesList(list)) {
-        _selectedListId = null;
-      }
     });
     widget.onDataChanged();
   }
@@ -1137,7 +1101,6 @@ class _HomePageState extends State<HomePage> {
         textAlignVertical: TextAlignVertical.center,
         textInputAction: TextInputAction.search,
 
-        onTap: clearSelection,
         onChanged: updateSearch,
 
         onSubmitted: (_) => _collapseSearch(),
@@ -1257,8 +1220,6 @@ class _HomePageState extends State<HomePage> {
             _ListSortMode.alphabetical => _ListSortMode.itemCount,
             _ListSortMode.itemCount => _ListSortMode.defaultOrder,
           };
-
-          _selectedListId = null;
         });
         _showListSortNotice();
       },
@@ -1821,31 +1782,29 @@ class _HomePageState extends State<HomePage> {
                                   key: ValueKey<String>(list.id),
                                   padding: const EdgeInsets.only(bottom: 16),
 
-                                  child: TapRegion(
-                                    groupId: _selectionGroup,
-
-                                    child: _buildSearchResultCard(
-                                      list,
-                                      ListCard(
-                                        list: list,
-                                        sortItemsAlphabetically:
-                                            _alphabeticalItemListIds.contains(
-                                              list.id,
-                                            ),
-                                        onToggleItemSorting: () =>
-                                            toggleItemSorting(list.id),
-                                        selected: _selectedListId == list.id,
-                                        search: search,
-                                        onSelect: () => selectList(list),
-                                        onRename: () => renameList(list),
-                                        onAddItem: () => addItem(list),
-                                        onDeleteList: () => deleteList(list),
-                                        onMoveList: () => _moveList(list),
-                                        onEditItem: (index) =>
-                                            editItem(list, index),
-                                        onRemoveItem: (index) =>
-                                            removeItem(list, index),
+                                  child: _buildSearchResultCard(
+                                    list,
+                                    ListCard(
+                                      list: list,
+                                      sortItemsAlphabetically:
+                                          _alphabeticalItemListIds.contains(
+                                            list.id,
+                                          ),
+                                      onToggleItemSorting: () =>
+                                          toggleItemSorting(list.id),
+                                      selected: _expandedListIds.contains(
+                                        list.id,
                                       ),
+                                      search: search,
+                                      onSelect: () => selectList(list),
+                                      onRename: () => renameList(list),
+                                      onAddItem: () => addItem(list),
+                                      onDeleteList: () => deleteList(list),
+                                      onMoveList: () => _moveList(list),
+                                      onEditItem: (index) =>
+                                          editItem(list, index),
+                                      onRemoveItem: (index) =>
+                                          removeItem(list, index),
                                     ),
                                   ),
                                 );
@@ -1866,27 +1825,13 @@ class _HomePageState extends State<HomePage> {
                     right: 20,
                     bottom: bottomToolbarMargin,
 
-                    child: TapRegion(
-                      groupId: _selectionGroup,
-                      onTapUpOutside: (_) {
-                        if (_scrollController.hasClients &&
-                            _scrollController
-                                .position
-                                .isScrollingNotifier
-                                .value) {
-                          return;
-                        }
-
-                        clearSelection();
-                      },
-                      child: ActionButton(
-                        icon: Icons.add_rounded,
-                        tooltip: tr(context, 'Add'),
-                        color: colors.background,
-                        backgroundColor: colors.ink,
-                        size: 50,
-                        onPressed: _openAddMenu,
-                      ),
+                    child: ActionButton(
+                      icon: Icons.add_rounded,
+                      tooltip: tr(context, 'Add'),
+                      color: colors.background,
+                      backgroundColor: colors.ink,
+                      size: 50,
+                      onPressed: _openAddMenu,
                     ),
                   ),
                 ],

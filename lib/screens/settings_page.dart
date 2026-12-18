@@ -76,8 +76,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       children: [
                         Text(
                           kIsWeb
-                              ? 'w-1.1-beta · 2026-12-15'
-                              : '1.1-beta · 2026-12-15',
+                              ? 'w-1.2-beta · 2026-12-18'
+                              : '1.2-beta · 2026-12-18',
                           style: TextStyle(color: colors.muted),
                         ),
                         const SizedBox(height: 12),
@@ -92,47 +92,43 @@ class _SettingsPageState extends State<SettingsPage> {
                         for (final note in [
                           tr(
                             context,
-                            'List groups with descriptions and dedicated pages.',
+                            'Unified search for groups, lists, items and descriptions, with individual results and category counters.',
                           ),
                           tr(
                             context,
-                            'Move lists between groups, with counters and move notifications.',
+                            'Search no longer requires item or description prefixes.',
                           ),
                           tr(
                             context,
-                            'Sort lists by added order, name or item count; sort items by added order or name.',
+                            'Import conflicts for lists and groups: replace, keep both or skip.',
                           ),
                           tr(
                             context,
-                            'Natural alphabetical sorting with Greek, English and numeric support.',
+                            'Persistent duplicate indicators are excluded from JSON exports.',
                           ),
                           tr(
                             context,
-                            'Global search across groups, with group location indicators.',
+                            'Headers support 100 characters and descriptions support 500 characters, with multiline notes.',
                           ),
                           tr(
                             context,
-                            'Search highlight animation and retained filters when the search field closes.',
+                            'Full-width list descriptions below header controls.',
                           ),
                           tr(
                             context,
-                            'Import and export selected lists as JSON, including group membership.',
+                            'Multiple lists can remain expanded; scrolling and outside taps no longer collapse them.',
                           ),
                           tr(
                             context,
-                            'Delete all lists and groups with an export prompt and a random confirmation code.',
+                            'Tap a list header to expand or collapse it, or tap the more-items indicator to expand it.',
                           ),
                           tr(
                             context,
-                            'Three-item previews for collapsed lists.',
+                            'Animated expand and collapse arrows on list headers.',
                           ),
                           tr(
                             context,
-                            'JetBrains Mono font, updated mobile scaling and removal of bottom fades.',
-                          ),
-                          tr(
-                            context,
-                            'Fixed unwanted search-field zoom on iOS PWA.',
+                            'Updated search instructions in the English and Greek app guide.',
                           ),
                         ])
                           Padding(
@@ -1072,7 +1068,7 @@ class _SettingsPageState extends State<SettingsPage> {
                               style: TextStyle(fontSize: 14, color: colors.ink),
                             ),
                             trailing: Text(
-                              kIsWeb ? 'w-1.1-beta' : '1.1-beta',
+                              kIsWeb ? 'w-1.2-beta' : '1.2-beta',
                               style: TextStyle(
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,

@@ -34,6 +34,21 @@ const _greek = <String, String>{
   'Patch notes': 'Σημειώσεις έκδοσης',
   'Close': 'Κλείσιμο',
   'Latest changes': 'Τελευταίες αλλαγές',
+  'Unified search for groups, lists, items and descriptions, with individual results and category counters.': 'Ενιαία αναζήτηση ομάδων, λιστών, στοιχείων και περιγραφών, με μεμονωμένα αποτελέσματα και μετρητές ανά κατηγορία.',
+  'Search no longer requires item or description prefixes.':
+      'Η αναζήτηση δεν απαιτεί πλέον ειδικά προθέματα.',
+  'Import conflicts for lists and groups: replace, keep both or skip.': 'Επίλυση διπλοτύπων κατά την εισαγωγή λιστών και ομάδων: αντικατάσταση, διατήρηση και των δύο ή παράλειψη.',
+  'Persistent duplicate indicators are excluded from JSON exports.':
+      'Μόνιμα αναγνωριστικά διπλοτύπων που δεν εξάγονται στο JSON.',
+  'Headers support 100 characters and descriptions support 500 characters, with multiline notes.': 'Τίτλοι έως 100 χαρακτήρες και περιγραφές έως 500 χαρακτήρες, με σημειώσεις πολλών γραμμών.',
+  'Full-width list descriptions below header controls.':
+      'Περιγραφές λιστών σε όλο το πλάτος κάτω από τα κουμπιά του τίτλου.',
+  'Multiple lists can remain expanded; scrolling and outside taps no longer collapse them.': 'Πολλές λίστες μπορούν να παραμένουν ανοιχτές χωρίς να κλείνουν κατά την κύλιση ή το πάτημα εκτός λίστας.',
+  'Tap a list header to expand or collapse it, or tap the more-items indicator to expand it.': 'Πάτημα στον τίτλο για ανάπτυξη ή σύμπτυξη, ή στην ένδειξη επιπλέον στοιχείων για ανάπτυξη.',
+  'Animated expand and collapse arrows on list headers.':
+      'Κινούμενα βέλη ανάπτυξης και σύμπτυξης στους τίτλους λιστών.',
+  'Updated search instructions in the English and Greek app guide.':
+      'Ενημερωμένες οδηγίες αναζήτησης στον αγγλικό και ελληνικό οδηγό.',
   'List groups with descriptions and dedicated pages.':
       'Ομάδες λιστών με περιγραφές και ξεχωριστές σελίδες.',
   'Move lists between groups, with counters and move notifications.':

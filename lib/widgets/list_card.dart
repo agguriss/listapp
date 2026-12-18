@@ -62,7 +62,7 @@ class _ListCardState extends State<ListCard> {
       return;
     }
 
-    widget.onSelect();
+    if (!widget.selected) return;
 
     setState(() {
       _selectedItem = widget.list.items[index];
@@ -139,7 +139,6 @@ class _ListCardState extends State<ListCard> {
             // NORMAL CLICK
             onTap: () {
               clearItemSelection();
-              widget.onSelect();
             },
 
             // CLICK-HOLD SELECTION
@@ -458,6 +457,17 @@ class _ListCardState extends State<ListCard> {
                 ],
               ),
             ),
+            const SizedBox(width: 4),
+            AnimatedRotation(
+              turns: widget.selected ? 0.5 : 0.0,
+              duration: listFocusDuration,
+              curve: Curves.easeInOutCubic,
+              child: Icon(
+                Icons.keyboard_arrow_down_rounded,
+                size: 20,
+                color: colors.muted,
+              ),
+            ),
           ],
         ),
         if (list.description.trim().isNotEmpty) ...[
@@ -613,13 +623,7 @@ class _ListCardState extends State<ListCard> {
     final colors = AppColors.of(context);
     final list = widget.list;
 
-    final bool hasSearchMatches =
-        widget.search.isItemSearch && list.items.any(widget.search.matchesItem);
-
-    // Expand when manually selected OR
-    // when an item search matches this list.
-
-    final bool expanded = widget.selected || hasSearchMatches;
+    final bool expanded = widget.selected;
 
     final orderedIndices = sortedItemIndices;
     final previewCount = list.items.length < previewItemCount
@@ -630,134 +634,139 @@ class _ListCardState extends State<ListCard> {
 
     final hasHiddenItems = hiddenCount > 0;
 
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
+    return TweenAnimationBuilder<double>(
+      tween: Tween<double>(end: expanded ? 1.0 : 0.0),
 
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
+      duration: listFocusDuration,
+      curve: Curves.easeInOutCubic,
 
-        onTap: () {
-          clearItemSelection();
-          widget.onSelect();
-        },
+      builder: (context, progress, child) {
+        final previewProgress = 1.0 - progress;
 
-        child: TweenAnimationBuilder<double>(
-          tween: Tween<double>(end: expanded ? 1.0 : 0.0),
-
-          duration: listFocusDuration,
+        return AnimatedContainer(
+          duration: animationDuration,
           curve: Curves.easeInOutCubic,
 
-          builder: (context, progress, child) {
-            final previewProgress = 1.0 - progress;
+          constraints: const BoxConstraints(minHeight: 250),
 
-            return AnimatedContainer(
-              duration: animationDuration,
-              curve: Curves.easeInOutCubic,
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+          decoration: BoxDecoration(
+            color: colors.card,
+            borderRadius: BorderRadius.circular(16),
 
-              constraints: const BoxConstraints(minHeight: 250),
+            border: Border.all(
+              color: widget.selected ? colors.selectedBorder : colors.border,
 
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              decoration: BoxDecoration(
-                color: colors.card,
-                borderRadius: BorderRadius.circular(16),
+              width: widget.selected ? 1.5 : 1,
+            ),
 
-                border: Border.all(
-                  color: widget.selected
-                      ? colors.selectedBorder
-                      : colors.border,
-
-                  width: widget.selected ? 1.5 : 1,
-                ),
-
-                boxShadow: [
-                  BoxShadow(
-                    color: colors.shadow,
-                    blurRadius: widget.selected ? 22 : 18,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
+            boxShadow: [
+              BoxShadow(
+                color: colors.shadow,
+                blurRadius: widget.selected ? 22 : 18,
+                offset: const Offset(0, 6),
               ),
+            ],
+          ),
 
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
 
-                children: [
-                  // LIST HEADER
+            children: [
+              // LIST HEADER
 
-                  buildHeader(),
-                  if (widget.selected && widget.onMoveList != null)
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton.icon(
-                        onPressed: widget.onMoveList,
-                        icon: const Icon(Icons.folder_outlined, size: 17),
-                        label: Text(
-                          greek(context) ? 'Μετακίνηση λίστας' : 'Move list',
-                        ),
-                        style: TextButton.styleFrom(
-                          foregroundColor: colors.muted,
-                        ),
-                      ),
+              MouseRegion(
+                cursor: SystemMouseCursors.click,
+                child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () {
+                    clearItemSelection();
+                    widget.onSelect();
+                  },
+                  child: buildHeader(),
+                ),
+              ),
+              if (widget.selected && widget.onMoveList != null)
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton.icon(
+                    onPressed: widget.onMoveList,
+                    icon: const Icon(Icons.folder_outlined, size: 17),
+                    label: Text(
+                      greek(context) ? 'Μετακίνηση λίστας' : 'Move list',
                     ),
-                  const SizedBox(height: 14),
-                  const Divider(),
-                  const SizedBox(height: 8),
+                    style: TextButton.styleFrom(foregroundColor: colors.muted),
+                  ),
+                ),
+              const SizedBox(height: 14),
+              const Divider(),
+              const SizedBox(height: 8),
 
-                  // EMPTY LIST
-                  if (list.items.isEmpty) buildEmptyList(),
+              // EMPTY LIST
+              if (list.items.isEmpty) buildEmptyList(),
 
-                  // LIST CONTENT
-                  if (list.items.isNotEmpty)
-                    Stack(
+              // LIST CONTENT
+              if (list.items.isNotEmpty)
+                Stack(
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+
                       children: [
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                        // FIRST FOUR ITEMS
 
-                          children: [
-                            // FIRST FOUR ITEMS
+                        for (int index = 0; index < previewCount; index++)
+                          buildItem(orderedIndices[index]),
 
-                            for (int index = 0; index < previewCount; index++)
-                              buildItem(orderedIndices[index]),
+                        // EXTRA ITEMS
+                        // Expand and collapse smoothly.
+                        if (hasHiddenItems)
+                          animatedSection(
+                            progress: progress,
+                            interactive: expanded,
 
-                            // EXTRA ITEMS
-                            // Expand and collapse smoothly.
-                            if (hasHiddenItems)
-                              animatedSection(
-                                progress: progress,
-                                interactive: expanded,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
 
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-
-                                  children: [
-                                    for (
-                                      int index = previewCount;
-                                      index < list.items.length;
-                                      index++
-                                    )
-                                      buildItem(orderedIndices[index]),
-                                  ],
-                                ),
-                              ),
-                          ],
-                        ),
+                              children: [
+                                for (
+                                  int index = previewCount;
+                                  index < list.items.length;
+                                  index++
+                                )
+                                  buildItem(orderedIndices[index]),
+                              ],
+                            ),
+                          ),
                       ],
                     ),
+                  ],
+                ),
 
-                  // HIDDEN ITEM INDICATOR
-                  if (hasHiddenItems)
-                    animatedSection(
-                      progress: previewProgress,
-                      interactive: false,
+              // HIDDEN ITEM INDICATOR
+              if (hasHiddenItems)
+                animatedSection(
+                  progress: previewProgress,
+                  interactive: !expanded,
 
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () {
+                        if (!widget.selected) {
+                          clearItemSelection();
+                          widget.onSelect();
+                        }
+                      },
                       child: buildHiddenIndicator(hiddenCount),
                     ),
-                ],
-              ),
-            );
-          },
-        ),
-      ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }
