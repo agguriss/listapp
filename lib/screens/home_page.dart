@@ -1728,8 +1728,17 @@ class _HomePageState extends State<HomePage> {
 
                     child: TapRegion(
                       groupId: _selectionGroup,
-                      onTapOutside: (_) => clearSelection(),
+                      onTapUpOutside: (_) {
+                        if (_scrollController.hasClients &&
+                            _scrollController
+                                .position
+                                .isScrollingNotifier
+                                .value) {
+                          return;
+                        }
 
+                        clearSelection();
+                      },
                       child: ActionButton(
                         icon: Icons.add_rounded,
                         tooltip: tr(context, 'Add'),
